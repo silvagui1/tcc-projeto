@@ -53,6 +53,29 @@ class ContaTest extends TestCase
         $this->post('/login', ['usuario' => 'bruno', 'password' => 'senha1234'])->assertRedirect();
     }
 
+    public function test_troca_nome_e_usuario_de_login_com_a_senha_atual(): void
+    {
+        User::factory()->create(['usuario' => 'ocupado']);
+
+        $this->putJson('/conta/dados', ['nome' => 'Bruno Lima', 'usuario' => 'bruno.lima'])
+            ->assertStatus(422)->assertJsonValidationErrors('senha_atual');
+        $this->putJson('/conta/dados', ['nome' => 'Bruno Lima', 'usuario' => 'bruno.lima', 'senha_atual' => 'errada'])
+            ->assertStatus(422)->assertJsonValidationErrors('senha_atual');
+        $this->putJson('/conta/dados', ['nome' => 'Bruno', 'usuario' => 'ocupado', 'senha_atual' => 'senha1234'])
+            ->assertStatus(422)->assertJsonValidationErrors('usuario');
+        $this->putJson('/conta/dados', ['nome' => 'Bruno', 'usuario' => 'com espaço', 'senha_atual' => 'senha1234'])
+            ->assertStatus(422)->assertJsonValidationErrors('usuario');
+
+        $this->putJson('/conta/dados', ['nome' => ' Bruno Lima ', 'usuario' => ' Bruno.Lima ', 'senha_atual' => 'senha1234'])
+            ->assertOk()->assertJsonPath('usuario', 'bruno.lima');
+
+        $this->assertSame('Bruno Lima', $this->usuario->fresh()->nome);
+
+        auth()->logout();
+        $this->post('/login', ['usuario' => 'bruno', 'password' => 'senha1234'])->assertSessionHasErrors('usuario');
+        $this->post('/login', ['usuario' => 'bruno.lima', 'password' => 'senha1234'])->assertRedirect();
+    }
+
     public function test_troca_a_senha(): void
     {
         $this->putJson('/conta/senha', ['senha_atual' => 'senha1234', 'senha' => 'novaSenha9', 'senha_confirmation' => 'novaSenha9'])

@@ -104,18 +104,19 @@ Route::prefix('campeonatos')->name('campeonatos.')->group(function () {
 
 // --- Outras páginas do menu ----------------------------------------------
 
-// --- Clientes (CRUD + busca, filtros, créditos) --------------------------------
+// --- Clientes (cadastro, busca, filtros, créditos, inativar) --------------------------------
 
 Route::prefix('clientes')->name('clientes.')->group(function () {
     Route::get('/', [ClienteController::class, 'index'])->name('index');
     Route::get('/buscar', [ClienteController::class, 'buscar'])->name('buscar');
     Route::get('/exportar', [ClienteController::class, 'exportar'])->name('exportar');
     Route::post('/', [ClienteController::class, 'store'])->name('store');
-    Route::delete('/', [ClienteController::class, 'destroyMultiple'])->name('destroyMultiple');
+    // clientes não são apagados: são inativados (e podem ser reativados)
+    Route::post('/inativar', [ClienteController::class, 'inativar'])->name('inativar');
+    Route::post('/reativar', [ClienteController::class, 'reativar'])->name('reativar');
     Route::get('/{cliente}', [ClienteController::class, 'show'])->name('show');
     Route::put('/{cliente}', [ClienteController::class, 'update'])->name('update');
     Route::post('/{cliente}/creditos', [ClienteController::class, 'ajustarCreditos'])->name('creditos');
-    Route::delete('/{cliente}', [ClienteController::class, 'destroy'])->name('destroy');
 });
 
 // --- Vendas (histórico, nova venda) + aluguéis de mesas -------------------------
@@ -144,6 +145,7 @@ Route::prefix('vendas')->name('vendas.')->group(function () {
 // --- Sua conta (qualquer pessoa conectada) ------------------------------------
 
 Route::prefix('conta')->name('conta.')->controller(ContaController::class)->group(function () {
+    Route::put('/dados', 'salvarDados')->name('dados');
     Route::put('/email', 'salvarEmail')->name('email');
     Route::put('/senha', 'trocarSenha')->name('senha');
     // obrigatória depois de entrar com senha provisória (middleware senha.trocada)
@@ -174,6 +176,8 @@ Route::prefix('config')->name('config')->middleware('can:admin')->group(function
         Route::delete('/jogos-carta/{jogoCarta}', 'excluirJogo')->name('.jogos.destroy');
 
         Route::get('/atividades', 'atividades')->name('.atividades');
+        // atualizações do banco de uma versão nova (hospedagem sem terminal)
+        Route::post('/banco/atualizar', 'atualizarBanco')->name('.banco.atualizar');
         Route::get('/exportar/vendas', 'exportarVendas')->name('.exportar.vendas');
         Route::get('/exportar/estoque', 'exportarEstoque')->name('.exportar.estoque');
     });

@@ -27,6 +27,10 @@ class RouteServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
 
         $this->routes(function () {
+            // primeiro acesso na hospedagem: cria as tabelas e o admin
+            Route::middleware('web')
+                ->group(base_path('routes/instalacao.php'));
+
             // única parte aberta: a tela de login
             Route::middleware('web')
                 ->group(base_path('routes/login.php'));

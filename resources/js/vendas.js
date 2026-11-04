@@ -280,7 +280,7 @@ function iniciarPaginaVendas() {
             function finalizar(resultado) {
                 modalConfirmar.hidden = true;
                 if (pilha.length === 0) document.body.style.overflow = '';
-                desativarFocusTrap(modalConfirmar.querySelector('.modal-confirmar'));
+                desativarFocusTrap(modalConfirmar.querySelector('.dialogo-confirmar'));
                 botaoOk.removeEventListener('click', aoConfirmar);
                 botaoCancelar.removeEventListener('click', aoCancelar);
                 modalConfirmar.removeEventListener('click', aoClicarFora);
@@ -301,7 +301,7 @@ function iniciarPaginaVendas() {
 
             modalConfirmar.hidden = false;
             document.body.style.overflow = 'hidden';
-            ativarFocusTrap(modalConfirmar.querySelector('.modal-confirmar'));
+            ativarFocusTrap(modalConfirmar.querySelector('.dialogo-confirmar'));
             botaoCancelar.focus();
         });
     }

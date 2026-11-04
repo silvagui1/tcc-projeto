@@ -491,6 +491,14 @@ class CampeonatoController extends Controller
         }
 
         $proximo = DB::transaction(function () use ($campeonato, $premiacoes) {
+            // trava o campeonato e confere de novo: duas abas (ou dois
+            // funcionários) finalizando ao mesmo tempo não lançam os
+            // créditos duas vezes
+            $travado = Campeonato::query()->whereKey($campeonato->id)->lockForUpdate()->firstOrFail();
+            if ($travado->finalizado()) {
+                throw ValidationException::withMessages(['premiacoes' => 'A premiação deste campeonato já foi registrada.']);
+            }
+
             foreach ($premiacoes as $premiacao) {
                 $premio = $campeonato->premios()->create($premiacao);
                 $campeonato->participantes()->updateExistingPivot($premiacao['cliente_id'], ['colocacao' => $premiacao['colocacao']]);
@@ -542,7 +550,21 @@ class CampeonatoController extends Controller
             return $this->recusar($request, 'Este campeonato não cobra inscrição.', $campeonato);
         }
 
-        DB::transaction(fn () => $this->lancarVendaDaInscricao($campeonato, $cliente, $dados['forma_pagamento']));
+        DB::transaction(function () use ($campeonato, $cliente, $dados) {
+            // confere de novo com a linha travada: dois cliques/abas não
+            // geram duas vendas da mesma inscrição
+            $pago = DB::table('campeonato_cliente')
+                ->where('campeonato_id', $campeonato->id)
+                ->where('cliente_id', $cliente->id)
+                ->lockForUpdate()
+                ->value('venda_id');
+
+            if ($pago) {
+                throw ValidationException::withMessages(['forma_pagamento' => "A inscrição de {$cliente->nome} já está paga."]);
+            }
+
+            $this->lancarVendaDaInscricao($campeonato, $cliente, $dados['forma_pagamento']);
+        });
 
         return $this->responder($request, "Inscrição de {$cliente->nome} paga. A venda já aparece em Vendas.", $campeonato, recarregarPagina: false);
     }

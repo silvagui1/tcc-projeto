@@ -31,6 +31,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     toggle.addEventListener('click', () => {
         const aberto = bottomNav.classList.toggle('is-open');
+        toggle.setAttribute('aria-expanded', String(aberto));
+        toggle.setAttribute('aria-label', aberto ? 'Fechar menu' : 'Abrir menu');
         toggleIcon?.classList.toggle('bi-list', !aberto);
         toggleIcon?.classList.toggle('bi-x-lg', aberto);
     });
@@ -39,6 +41,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('click', (event) => {
         if (!bottomNav.contains(event.target)) {
             bottomNav.classList.remove('is-open');
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.setAttribute('aria-label', 'Abrir menu');
             toggleIcon?.classList.remove('bi-x-lg');
             toggleIcon?.classList.add('bi-list');
         }
@@ -79,6 +83,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const titulo = dialog?.querySelector('[data-delete-title]');
     const texto = dialog?.querySelector('[data-delete-texto]');
     const botaoOk = dialog?.querySelector('[data-delete-botao]');
+    const icone = dialog?.querySelector('[data-delete-icone]');
 
     if (!dialog || !form) {
         return;
@@ -99,6 +104,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             if (botaoOk) {
                 botaoOk.textContent = botao.dataset.deleteBotao || 'Confirmar';
+            }
+            // o selo do card usa o mesmo ícone do botão clicado (arquivar ou lixeira)
+            const iconeBotao = botao.querySelector('i.bi');
+            if (icone && iconeBotao) {
+                icone.className = iconeBotao.className;
             }
             dialog.showModal();
         });
@@ -379,6 +389,26 @@ document.addEventListener('DOMContentLoaded', () => {
     const atual = seletor.querySelector(`input[value="${lerTema()}"]`);
     if (atual) {
         atual.checked = true;
+    }
+
+    // Tamanho do texto: "normal", "grande" ou "maior" (atributo data-texto
+    // no <html>, lido também no <head> dos layouts para não piscar)
+    const seletorTexto = document.querySelector('[data-texto-switch]');
+    if (seletorTexto) {
+        let textoAtual = 'normal';
+        try { textoAtual = localStorage.getItem('texto') || 'normal'; } catch (e) { /* sem armazenamento */ }
+        const marcado = seletorTexto.querySelector(`input[value="${textoAtual}"]`);
+        if (marcado) marcado.checked = true;
+
+        seletorTexto.addEventListener('change', (event) => {
+            const texto = event.target.value;
+            try { localStorage.setItem('texto', texto); } catch (e) { /* vale até recarregar */ }
+            if (texto === 'normal') {
+                document.documentElement.removeAttribute('data-texto');
+            } else {
+                document.documentElement.setAttribute('data-texto', texto);
+            }
+        });
     }
 
     seletor.addEventListener('change', (event) => {

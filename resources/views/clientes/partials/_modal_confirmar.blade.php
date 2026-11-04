@@ -1,21 +1,17 @@
-{{-- Modal de confirmação genérico — substitui o window.confirm() nativo do
-     navegador (usado antes só na exclusão em massa), que quebrava o padrão
-     visual do resto da tela e não podia ser estilizado. Título, texto e o
-     rótulo do botão de confirmação são preenchidos via JS antes de abrir
-     (ver função `confirmar()` em clientes.js), então serve tanto pra
-     exclusão em massa quanto pra exclusão a partir do modal de detalhes. --}}
+{{-- Card de confirmação genérico (substitui o window.confirm() do
+     navegador), no padrão .dialogo-confirmar do sistema (app.css). Título,
+     texto e o rótulo do botão são preenchidos via JS antes de abrir (função
+     `confirmar()` de clientes.js, vendas.js e configuracoes.js). --}}
 <div class="modal-overlay modal-overlay--confirmar" data-modal-confirmar hidden>
-    <div class="modal-confirmar" role="alertdialog" aria-modal="true" aria-labelledby="modal-confirmar-titulo" aria-describedby="modal-confirmar-texto">
-        <i class="bi bi-exclamation-triangle-fill modal-confirmar__icone" aria-hidden="true"></i>
-        <h2 id="modal-confirmar-titulo" data-confirmar-titulo>Tem certeza?</h2>
-        <p id="modal-confirmar-texto" data-confirmar-texto></p>
-        <div class="modal-confirmar__acoes">
-            <button type="button" class="botao botao--neutro botao--full" data-confirmar-cancelar>
-                Cancelar
-            </button>
-            <button type="button" class="botao botao--perigo botao--full" data-confirmar-ok>
-                Excluir
-            </button>
+    <div class="dialogo-confirmar" role="alertdialog" aria-modal="true" aria-labelledby="modal-confirmar-titulo" aria-describedby="modal-confirmar-texto">
+        <div class="dialogo-confirmar__cabecalho">
+            <span class="dialogo-confirmar__icone" aria-hidden="true"><i class="bi bi-exclamation-triangle-fill"></i></span>
+            <h2 class="dialogo-confirmar__titulo" id="modal-confirmar-titulo" data-confirmar-titulo>Tem certeza?</h2>
+        </div>
+        <p class="dialogo-confirmar__texto" id="modal-confirmar-texto" data-confirmar-texto></p>
+        <div class="dialogo-confirmar__acoes">
+            <button type="button" class="botao botao--neutro" data-confirmar-cancelar>Voltar</button>
+            <button type="button" class="botao botao--perigo" data-confirmar-ok>Confirmar</button>
         </div>
     </div>
 </div>

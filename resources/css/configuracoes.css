@@ -1299,11 +1299,17 @@
     line-height: 1.5;
 }
 
-.modal-usuario .modal-confirmar__acoes {
+.modal-usuario__acoes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
     margin-top: var(--space-4);
 }
 
 .modal-usuario__icone-senha {
+    display: block;
+    margin-bottom: var(--space-3);
+    font-size: var(--fs-32);
     color: var(--yellow-500);
 }
 

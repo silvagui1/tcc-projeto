@@ -155,7 +155,10 @@
                 <i class="bi bi-download" aria-hidden="true"></i>
                 Exportar
             </button>
-            <button type="button" class="botao botao--perigo" data-confirmar-exclusao>Excluir</button>
+            <button type="button" class="botao botao--perigo" data-confirmar-exclusao>
+                <i class="bi bi-person-dash" aria-hidden="true"></i>
+                Inativar
+            </button>
         </div>
     </div>
 </div>

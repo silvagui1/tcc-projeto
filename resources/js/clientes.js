@@ -1,6 +1,6 @@
 /**
  * Lógica da tela de Clientes: cards de resumo, busca, filtros, ordenação,
- * seleção/exclusão em lote (com desfazer), exportação, e os modais de
+ * seleção/inativação em lote (com desfazer), exportação, e os modais de
  * detalhes (somente leitura), criar/editar e confirmação.
  *
  * Criar e editar usam o mesmo template Blade (_modal_form.blade.php,
@@ -19,9 +19,7 @@ const TAMANHO_MAX_FOTO = 2 * 1024 * 1024;
 const TIPOS_ACEITOS_FOTO = ['image/jpeg', 'image/png', 'image/webp'];
 const LADO_CROP_FOTO = 600;
 
-// Janela de "desfazer" antes de uma exclusão virar definitiva de verdade no
-// servidor (ver agendarExclusao) — o projeto decidiu não reintroduzir soft
-// delete no banco, então o "desfazer" é só client-side: atrasa o DELETE.
+// Por quanto tempo o aviso "Cliente inativado" mostra o botão "Desfazer".
 const JANELA_DESFAZER_MS = 6000;
 
 /**
@@ -239,7 +237,7 @@ function iniciarPaginaClientes() {
             function finalizar(resultado) {
                 modalConfirmar.hidden = true;
                 document.body.style.overflow = '';
-                desativarFocusTrap(modalConfirmar.querySelector('.modal-confirmar'));
+                desativarFocusTrap(modalConfirmar.querySelector('.dialogo-confirmar'));
                 botaoOk.removeEventListener('click', aoConfirmar);
                 botaoCancelar.removeEventListener('click', aoCancelar);
                 modalConfirmar.removeEventListener('click', aoClicarFora);
@@ -260,7 +258,7 @@ function iniciarPaginaClientes() {
 
             modalConfirmar.hidden = false;
             document.body.style.overflow = 'hidden';
-            ativarFocusTrap(modalConfirmar.querySelector('.modal-confirmar'));
+            ativarFocusTrap(modalConfirmar.querySelector('.dialogo-confirmar'));
             botaoCancelar.focus();
         });
     }
@@ -629,77 +627,44 @@ function iniciarPaginaClientes() {
         window.setTimeout(() => abrirModalDetalhes(abrirInicial), 0);
     }
 
-    // ---- Exclusão com janela de "desfazer" ----------------------------------
-    // Sem soft delete no banco (decisão já tomada neste projeto): a linha some
-    // visualmente na hora, mas o DELETE de verdade só é disparado alguns
-    // segundos depois — "Desfazer" no toast cancela o timer antes disso.
+    // ---- Inativar / reativar ------------------------------------------------
+    // Clientes não são apagados (o histórico de vendas, créditos e
+    // campeonatos continua ligado a eles): "Inativar" muda o status na hora e
+    // o "Desfazer" do aviso reativa.
 
-    let exclusaoPendente = null;
-
-    async function dispararExclusao(ids) {
+    async function mudarStatus(acao, ids) {
         try {
-            const resposta = ids.length === 1
-                ? await fetch('/clientes/' + ids[0], {
-                    method: 'DELETE',
-                    headers: {
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': csrfToken(),
-                        'X-Requested-With': 'XMLHttpRequest',
-                    },
-                })
-                : await fetch('/clientes', {
-                    method: 'DELETE',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': csrfToken(),
-                        'X-Requested-With': 'XMLHttpRequest',
-                    },
-                    body: JSON.stringify({ ids }),
-                });
-
+            const resposta = await fetch(`/clientes/${acao}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({ ids }),
+            });
+            const dados = await resposta.json().catch(() => ({}));
             if (!resposta.ok) {
-                const dados = await resposta.json().catch(() => ({}));
-                mostrarMensagem(dados.message || 'Não foi possível excluir.', 'erro');
+                mostrarMensagem(dados.message || 'Não foi possível atualizar o cliente.', 'erro');
+                return null;
             }
+            return dados;
         } catch (erro) {
-            mostrarMensagem('Erro de conexão ao excluir. A lista pode estar desatualizada.', 'erro');
+            mostrarMensagem('Erro de conexão. A lista pode estar desatualizada.', 'erro');
+            return null;
         } finally {
             termoAtual = buscaCampo.value.trim();
-            paginaAtual = 1;
             await carregarLista();
         }
     }
 
-    function agendarExclusao(ids, mensagemBase) {
-        // Já havia uma exclusão pendente: efetiva ela na hora, sem empilhar
-        // timers nem arriscar perdê-la.
-        if (exclusaoPendente) {
-            window.clearTimeout(exclusaoPendente.timer);
-            const idsAnteriores = exclusaoPendente.ids;
-            exclusaoPendente = null;
-            dispararExclusao(idsAnteriores);
-        }
-
-        ids.forEach((id) => {
-            const linha = listaWrapper.querySelector(`[data-cliente-linha][data-id="${id}"]`);
-            if (linha) linha.classList.add('cliente-linha--removendo');
-        });
-
-        const timer = window.setTimeout(() => {
-            exclusaoPendente = null;
-            dispararExclusao(ids);
-        }, JANELA_DESFAZER_MS);
-
-        exclusaoPendente = { ids, timer };
-
-        mostrarMensagem(mensagemBase, 'sucesso', () => {
-            window.clearTimeout(timer);
-            exclusaoPendente = null;
-            ids.forEach((id) => {
-                const linha = listaWrapper.querySelector(`[data-cliente-linha][data-id="${id}"]`);
-                if (linha) linha.classList.remove('cliente-linha--removendo');
-            });
+    async function inativar(ids) {
+        const dados = await mudarStatus('inativar', ids);
+        if (!dados) return;
+        mostrarMensagem(dados.message, 'sucesso', async () => {
+            const desfeito = await mudarStatus('reativar', ids);
+            if (desfeito) mostrarMensagem(ids.length === 1 ? 'Cliente reativado.' : 'Clientes reativados.');
         });
     }
 
@@ -708,14 +673,14 @@ function iniciarPaginaClientes() {
 
         const ids = Array.from(selecionados);
         const ok = await confirmar({
-            titulo: 'Excluir clientes?',
-            texto: `Tem certeza que deseja excluir ${ids.length} cliente(s)? Essa ação não pode ser desfeita.`,
-            textoOk: 'Excluir',
+            titulo: ids.length === 1 ? 'Inativar 1 cliente?' : `Inativar ${ids.length} clientes?`,
+            texto: 'Eles saem das listas do dia a dia, mas o histórico de vendas, créditos e campeonatos é mantido. Dá para reativar depois pelo filtro "Inativos".',
+            textoOk: 'Inativar',
         });
         if (!ok) return;
 
         sairDoModoSelecao();
-        agendarExclusao(ids, ids.length === 1 ? '1 cliente será removido' : `${ids.length} clientes serão removidos`);
+        inativar(ids);
     });
 
     // ---- Exportação (CSV) ----------------------------------------------------
@@ -754,6 +719,8 @@ function iniciarPaginaClientes() {
             whatsappAdicionar: modalDetalhes.querySelector('[data-detalhes-whatsapp-adicionar]'),
             editares: modalDetalhes.querySelectorAll('[data-detalhes-editar]'),
             excluir: modalDetalhes.querySelector('[data-detalhes-excluir]'),
+            excluirTexto: modalDetalhes.querySelector('[data-detalhes-excluir-texto]'),
+            excluirIcone: modalDetalhes.querySelector('[data-detalhes-excluir] i'),
         };
 
         function fecharDetalhes() {
@@ -780,20 +747,28 @@ function iniciarPaginaClientes() {
             });
         });
 
+        // Perfil: "Inativar cliente" (ou "Reativar", se já está inativo)
         dRefs.excluir.addEventListener('click', async () => {
             if (!clienteDetalhesAtual) return;
             const nome = clienteDetalhesAtual.nome;
-            const id = String(clienteDetalhesAtual.id);
+            const id = Number(clienteDetalhesAtual.id);
+
+            if (clienteDetalhesAtual.status === 'inativo') {
+                fecharDetalhes();
+                const dados = await mudarStatus('reativar', [id]);
+                if (dados) mostrarMensagem(dados.message);
+                return;
+            }
 
             const ok = await confirmar({
-                titulo: 'Excluir cliente?',
-                texto: `Tem certeza que deseja excluir ${nome}? Essa ação não pode ser desfeita.`,
-                textoOk: 'Excluir',
+                titulo: `Inativar ${nome}?`,
+                texto: 'O cliente sai das listas do dia a dia, mas o histórico de vendas, créditos e campeonatos é mantido. Dá para reativar depois.',
+                textoOk: 'Inativar',
             });
             if (!ok) return;
 
             fecharDetalhes();
-            agendarExclusao([id], `${nome} será removido`);
+            inativar([id]);
         });
 
         executarAberturaDetalhes = async function (id) {
@@ -825,6 +800,9 @@ function iniciarPaginaClientes() {
 
                 dRefs.nome.textContent = cliente.nome;
                 dRefs.status.hidden = cliente.status !== 'inativo';
+                dRefs.excluirTexto.textContent = cliente.status === 'inativo' ? 'Reativar cliente' : 'Inativar cliente';
+                dRefs.excluirIcone.className = `bi ${cliente.status === 'inativo' ? 'bi-arrow-counterclockwise' : 'bi-person-dash'}`;
+                dRefs.excluir.classList.toggle('perfil__excluir--reativar', cliente.status === 'inativo');
 
                 if (cliente.data_nascimento) {
                     const nascimento = new Date(cliente.data_nascimento + 'T00:00:00');

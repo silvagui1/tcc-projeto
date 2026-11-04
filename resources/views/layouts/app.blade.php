@@ -6,7 +6,7 @@
     {{-- Exigido pelo clientes.js (csrfToken()) para as chamadas AJAX de
          criar/editar/excluir cliente. --}}
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'TCC Projeto') — {{ \App\Services\Configuracoes::valor('loja.nome') }}</title>
+    <title>@hasSection('title')@yield('title') — @endif{{ \App\Services\Configuracoes::valor('loja.nome') }}</title>
 
     {{-- Config compartilhada com resources/js/clientes.js — evita manter a
          paleta de cores do avatar (App\Models\Cliente::CORES_AVATAR) e o DDI
@@ -40,6 +40,10 @@
             var escuro = tema === 'escuro'
                 || (tema === 'sistema' && window.matchMedia('(prefers-color-scheme: dark)').matches);
             if (escuro) document.documentElement.setAttribute('data-theme', 'dark');
+            // tamanho do texto (Configurações > Aparência), também por aparelho
+            var texto = null;
+            try { texto = localStorage.getItem('texto'); } catch (e) {}
+            if (texto === 'grande' || texto === 'maior') document.documentElement.setAttribute('data-texto', texto);
         })();
     </script>
 

@@ -280,22 +280,22 @@
     "src": "node_modules/@fontsource/inter/files/inter-vietnamese-800-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-ccfee56d.css",
+    "file": "assets/app-b703be2f.css",
     "isEntry": true,
     "src": "resources/css/app.css"
   },
   "resources/css/campeonatos.css": {
-    "file": "assets/campeonatos-a620d0f7.css",
+    "file": "assets/campeonatos-7c420f6e.css",
     "isEntry": true,
     "src": "resources/css/campeonatos.css"
   },
   "resources/css/clientes.css": {
-    "file": "assets/clientes-e5fdc68b.css",
+    "file": "assets/clientes-7622e298.css",
     "isEntry": true,
     "src": "resources/css/clientes.css"
   },
   "resources/css/configuracoes.css": {
-    "file": "assets/configuracoes-bada4172.css",
+    "file": "assets/configuracoes-35d346be.css",
     "isEntry": true,
     "src": "resources/css/configuracoes.css"
   },
@@ -305,17 +305,17 @@
     "src": "resources/css/estoque.css"
   },
   "resources/css/login.css": {
-    "file": "assets/login-b9bfe09e.css",
+    "file": "assets/login-d1995881.css",
     "isEntry": true,
     "src": "resources/css/login.css"
   },
   "resources/css/vendas.css": {
-    "file": "assets/vendas-ed4459ce.css",
+    "file": "assets/vendas-64eb1633.css",
     "isEntry": true,
     "src": "resources/css/vendas.css"
   },
   "resources/js/app.js": {
-    "file": "assets/app-28fa856b.js",
+    "file": "assets/app-868073e6.js",
     "isEntry": true,
     "src": "resources/js/app.js"
   },

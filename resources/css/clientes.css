@@ -441,17 +441,6 @@
     background: var(--blue-200);
 }
 
-/* Estado transitório entre "excluir" e o DELETE de verdade (ver
-   agendarExclusao em clientes.js — sem soft delete no banco, o "desfazer"
-   é só essa janela no front-end). Fica visualmente clara e sem clique
-   funcionando, mas a linha continua no DOM até a janela expirar ou o
-   usuário clicar em "Desfazer" no toast. */
-.cliente-linha--removendo {
-    opacity: .4;
-    pointer-events: none;
-    text-decoration: line-through;
-}
-
 /* Cabeçalho de colunas — só existe no desktop (ver
    resources/views/clientes/partials/_lista.blade.php). No mobile fica
    escondido: a linha já mostra tudo organizado verticalmente. */
@@ -1404,46 +1393,12 @@ a.cliente-linha__whatsapp:hover {
 }
 
 /* ==========================================================================
-   Modal de confirmação (substitui window.confirm() nativo)
+   Fundo do card de confirmação (o card em si é .dialogo-confirmar, app.css)
    ========================================================================== */
 .modal-overlay--confirmar {
     z-index: 95;
     align-items: center;
     padding: var(--space-5);
-}
-
-.modal-confirmar {
-    width: 100%;
-    max-width: 360px;
-    background: var(--surface);
-    border-radius: var(--radius-modal);
-    box-shadow: var(--shadow-modal);
-    padding: var(--space-6) var(--space-5) var(--space-5);
-    text-align: center;
-}
-
-.modal-confirmar__icone {
-    font-size: var(--fs-32);
-    color: var(--red-600);
-    margin-bottom: var(--space-3);
-}
-
-.modal-confirmar h2 {
-    font-size: var(--fs-18);
-    font-weight: 800;
-    margin: 0 0 var(--space-2);
-}
-
-.modal-confirmar p {
-    font-size: var(--fs-14);
-    color: var(--text-muted);
-    margin: 0 0 var(--space-5);
-}
-
-.modal-confirmar__acoes {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
 }
 
 /* ==========================================================================
@@ -1640,6 +1595,12 @@ a.cliente-linha__whatsapp:hover {
 
 :root[data-theme="dark"] .perfil__excluir {
     color: #f0899a;
+}
+
+/* cliente já inativo: o mesmo botão vira "Reativar cliente" */
+.perfil__excluir--reativar,
+:root[data-theme="dark"] .perfil__excluir--reativar {
+    color: var(--text-accent);
 }
 
 .creditos__historico-lista {

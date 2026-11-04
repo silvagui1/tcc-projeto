@@ -15,8 +15,13 @@ use Illuminate\View\View;
  */
 class LoginController extends Controller
 {
-    public function form(): View
+    public function form(Request $request): View
     {
+        // acabou de sair da tela /instalar (ver InstalacaoController)
+        if ($request->boolean('instalado')) {
+            session()->now('aviso', 'Sistema instalado! Entre com o usuário e a senha que você acabou de criar.');
+        }
+
         return view('auth.login');
     }
 

@@ -13,7 +13,10 @@ use App\Models\User;
 use App\Models\Venda;
 use App\Models\VendaItem;
 use App\Services\Configuracoes;
+use App\Services\Instalacao;
+use App\Support\Csv;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
@@ -67,7 +70,33 @@ class ConfiguracaoController extends Controller
             'jogosCarta' => $this->listaJogos(),
             'atividades' => $this->paginaAtividades(null, null),
             'areas' => Atividade::AREAS,
+            'migracoesPendentes' => count(app(Instalacao::class)->migracoesPendentes()),
         ]);
+    }
+
+    /**
+     * Roda as atualizações do banco trazidas por uma versão nova do sistema
+     * (a hospedagem não tem terminal para `php artisan migrate`).
+     */
+    public function atualizarBanco(Instalacao $instalacao): RedirectResponse
+    {
+        $pendentes = count($instalacao->migracoesPendentes());
+
+        if ($pendentes === 0) {
+            return redirect()->to(route('config').'#dados')->with('aviso', ['texto' => 'O banco já está atualizado.', 'tipo' => 'sucesso']);
+        }
+
+        try {
+            $instalacao->migrar();
+        } catch (\Throwable $erro) {
+            report($erro);
+
+            return redirect()->to(route('config').'#dados')->with('aviso', ['texto' => 'Não foi possível atualizar o banco: '.$erro->getMessage(), 'tipo' => 'erro']);
+        }
+
+        Atividade::registrar('configuracoes', "Banco de dados atualizado ({$pendentes} ".($pendentes === 1 ? 'atualização' : 'atualizações').')');
+
+        return redirect()->to(route('config').'#dados')->with('aviso', ['texto' => 'Banco de dados atualizado.', 'tipo' => 'sucesso']);
     }
 
     // ---------------------------------------------------------------------
@@ -661,22 +690,10 @@ class ConfiguracaoController extends Controller
     }
 
     /**
-     * CSV separado por ";" com BOM UTF-8 (o Excel abre com acentos certos) —
-     * mesmo formato da exportação de clientes.
+     * Mesmo formato da exportação de clientes (ver App\Support\Csv).
      */
     private function csv(array $linhas, string $nome): Response
     {
-        $saida = fopen('php://temp', 'r+');
-        foreach ($linhas as $linha) {
-            fputcsv($saida, $linha, ';');
-        }
-        rewind($saida);
-        $csv = stream_get_contents($saida);
-        fclose($saida);
-
-        return response("\xEF\xBB\xBF".$csv, 200, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$nome}.csv\"",
-        ]);
+        return Csv::resposta($linhas, "{$nome}.csv");
     }
 }

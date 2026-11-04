@@ -83,8 +83,8 @@
 
         <footer class="perfil__rodape">
             <button type="button" class="perfil__excluir" data-detalhes-excluir>
-                <i class="bi bi-trash3" aria-hidden="true"></i>
-                Excluir cliente
+                <i class="bi bi-person-dash" aria-hidden="true"></i>
+                <span data-detalhes-excluir-texto>Inativar cliente</span>
             </button>
         </footer>
     </div>

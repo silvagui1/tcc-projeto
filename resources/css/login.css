@@ -212,6 +212,14 @@
     color: var(--login-info);
 }
 
+/* tela de instalação: mensagem técnica do banco, menor, embaixo do aviso */
+.login__alerta-detalhe {
+    display: block;
+    margin-top: 4px;
+    opacity: .8;
+    word-break: break-word;
+}
+
 .login__campo {
     display: flex;
     flex-direction: column;

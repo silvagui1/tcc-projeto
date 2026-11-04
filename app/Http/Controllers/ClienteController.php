@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateClienteRequest;
 use App\Models\Atividade;
 use App\Models\Cliente;
 use App\Models\ClienteCreditoHistorico;
+use App\Support\Csv;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -331,68 +332,53 @@ class ClienteController extends Controller
     }
 
     /**
-     * Remove definitivamente um único cliente (e sua foto, se houver).
-     *
-     * Exclusão continua definitiva (sem soft delete — decisão já tomada
-     * neste projeto, ver migration remove_soft_deletes_from_clientes_table).
-     * O "desfazer" que a tela oferece é só uma janela de alguns segundos no
-     * front-end antes de disparar esta requisição (ver clientes.js) — uma
-     * vez que ela chega aqui, é definitivo.
+     * Inativa clientes (um ou vários: pelo modo de seleção ou pelo perfil).
+     * Clientes nunca são apagados: vendas, extrato de créditos, participações
+     * e prêmios de campeonatos continuam apontando para eles. O inativo
+     * continua na lista (filtro "Inativos") e pode ser reativado — inclusive
+     * pelo "Desfazer" do aviso.
      */
-    public function destroy(Cliente $cliente): JsonResponse
+    public function inativar(Request $request): JsonResponse
     {
-        $nome = $cliente->nome;
-
-        if ($cliente->foto) {
-            Storage::disk('public')->delete($cliente->foto);
-        }
-
-        $cliente->delete();
-
-        Atividade::registrar('clientes', "Cliente excluído: {$nome}");
-
-        return response()->json([
-            'success' => true,
-            'message' => "Cliente {$nome} removido com sucesso!",
-        ]);
+        return $this->mudarStatus($request, 'inativo');
     }
 
-    /**
-     * Remove definitivamente vários clientes de uma vez (e as fotos deles,
-     * se houver), usado pelo modo de seleção acionado pelo botão "apagar
-     * clientes". Mesma observação de destroy() sobre não ter soft delete.
-     */
-    public function destroyMultiple(Request $request): JsonResponse
+    public function reativar(Request $request): JsonResponse
+    {
+        return $this->mudarStatus($request, 'ativo');
+    }
+
+    private function mudarStatus(Request $request, string $status): JsonResponse
     {
         $validated = $request->validate([
             'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['integer', 'exists:clientes,id'],
         ], [
-            'ids.required' => 'Selecione ao menos um cliente para excluir.',
+            'ids.required' => 'Selecione ao menos um cliente.',
             'ids.*.exists' => 'Um ou mais clientes selecionados não existem mais.',
         ]);
 
-        $ids = $validated['ids'];
-        $clientes = Cliente::whereIn('id', $ids)->get(['id', 'nome', 'foto']);
+        $clientes = Cliente::cadastrados()->whereIn('id', $validated['ids'])->get(['id', 'nome']);
 
-        foreach ($clientes as $cliente) {
-            if ($cliente->foto) {
-                Storage::disk('public')->delete($cliente->foto);
-            }
+        if ($clientes->isEmpty()) {
+            throw ValidationException::withMessages(['ids' => 'Selecione ao menos um cliente.']);
         }
 
-        Cliente::whereIn('id', $ids)->delete();
+        Cliente::whereIn('id', $clientes->pluck('id'))->update(['status' => $status]);
 
-        Atividade::registrar('clientes', $clientes->count() === 1
-            ? "Cliente excluído: {$clientes->first()->nome}"
-            : "{$clientes->count()} clientes excluídos: ".$clientes->pluck('nome')->implode(', '));
+        $verbo = $status === 'inativo' ? 'inativado' : 'reativado';
+        $quantidade = $clientes->count();
+
+        Atividade::registrar('clientes', $quantidade === 1
+            ? "Cliente {$verbo}: {$clientes->first()->nome}"
+            : "{$quantidade} clientes {$verbo}s: ".$clientes->pluck('nome')->implode(', '));
 
         return response()->json([
             'success' => true,
-            'message' => $clientes->count() === 1
-                ? '1 cliente removido com sucesso!'
-                : "{$clientes->count()} clientes removidos com sucesso!",
-            'ids' => $ids,
+            'message' => $quantidade === 1
+                ? "{$clientes->first()->nome} foi {$verbo}."
+                : "{$quantidade} clientes foram {$verbo}s.",
+            'ids' => $clientes->pluck('id')->all(),
         ]);
     }
 
@@ -423,21 +409,6 @@ class ClienteController extends Controller
             ])->all(),
         );
 
-        $csv = '';
-        $saida = fopen('php://temp', 'r+');
-        foreach ($linhas as $linha) {
-            fputcsv($saida, $linha, ';');
-        }
-        rewind($saida);
-        $csv = stream_get_contents($saida);
-        fclose($saida);
-
-        $nomeArquivo = 'clientes-'.now()->format('Y-m-d').'.csv';
-
-        // BOM UTF-8 no início: sem ele o Excel abre acentos quebrados.
-        return response("\xEF\xBB\xBF".$csv, 200, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$nomeArquivo}\"",
-        ]);
+        return Csv::resposta($linhas, 'clientes-'.now()->format('Y-m-d').'.csv');
     }
 }

@@ -59,8 +59,33 @@
         </form>
     </div>
 
-    {{-- Registro de atividades: o que foi feito e quando (ainda sem "quem",
-         porque o sistema não tem login) --}}
+    {{-- Banco de dados: depois de enviar uma versão nova do sistema para a
+         hospedagem (que não tem terminal), roda as atualizações do banco que
+         ela trouxer (migrations). Ver App\Services\Instalacao. --}}
+    <form class="config-card config-banco" method="POST" action="{{ route('config.banco.atualizar') }}">
+        @csrf
+        <div class="config-linha">
+            <div class="config-linha__texto">
+                <strong>
+                    <i class="bi bi-database{{ $migracoesPendentes ? '-exclamation' : '-check' }}" aria-hidden="true"></i>
+                    Banco de dados
+                </strong>
+                <span>
+                    @if ($migracoesPendentes)
+                        Há {{ $migracoesPendentes }} {{ $migracoesPendentes === 1 ? 'atualização pendente' : 'atualizações pendentes' }}, trazidas pela versão nova do sistema. Atualize antes de usar as telas novas.
+                    @else
+                        Tudo em dia: o banco está na mesma versão do sistema.
+                    @endif
+                </span>
+            </div>
+            <button type="submit" class="botao {{ $migracoesPendentes ? 'botao--principal' : 'botao--neutro' }}" @disabled(! $migracoesPendentes)>
+                <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                Atualizar banco
+            </button>
+        </div>
+    </form>
+
+    {{-- Registro de atividades: o que foi feito, quando e por quem --}}
     <div class="config-card">
         <div class="config-bloco config-bloco--primeiro">
             <div class="config-bloco__cabecalho">

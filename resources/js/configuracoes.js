@@ -659,6 +659,34 @@ function iniciarPaginaConfiguracoes() {
     }
 
     // =========================================================================
+    // Sua conta: nome e usuário de login (a senha de confirmação é limpa)
+    // =========================================================================
+
+    const formDados = pagina.querySelector('[data-conta-dados]');
+    if (formDados) {
+        const salvar = formDados.querySelector('[data-conta-dados-salvar]');
+        formDados.addEventListener('submit', async (evento) => {
+            evento.preventDefault();
+            salvar.disabled = true;
+            const corpo = Object.fromEntries(new FormData(formDados));
+            const { ok, dados } = await requisicao(formDados.getAttribute('action'), { metodo: 'PUT', corpo });
+            salvar.disabled = false;
+            formDados.querySelector('[name="senha_atual"]').value = '';
+            if (ok) {
+                exibirErros(formDados, {});
+                formDados.querySelector('[name="nome"]').value = dados.nome;
+                formDados.querySelector('[name="usuario"]').value = dados.usuario;
+                pagina.querySelectorAll('[data-conta-nome]').forEach((el) => { el.textContent = dados.nome; });
+                pagina.querySelectorAll('[data-conta-usuario]').forEach((el) => { el.textContent = dados.usuario; });
+                mostrarMensagem(dados.message);
+            } else {
+                exibirErros(formDados, dados.errors || {});
+                mostrarMensagem(mensagemDeErro(dados), 'erro');
+            }
+        });
+    }
+
+    // =========================================================================
     // Sua conta: trocar senha (os campos são limpos depois de salvar)
     // =========================================================================
 

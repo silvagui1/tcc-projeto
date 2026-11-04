@@ -75,7 +75,7 @@
                 Uma senha provisória será gerada. A pessoa cria a própria senha no primeiro acesso.
             </p>
 
-            <div class="modal-confirmar__acoes">
+            <div class="modal-usuario__acoes">
                 <button type="submit" class="botao botao--principal botao--full" data-usuario-salvar>Criar conta</button>
                 <button type="button" class="botao botao--neutro botao--full" data-usuario-fechar>Cancelar</button>
             </div>
@@ -85,7 +85,7 @@
     {{-- Senha provisória: mostrada uma vez só --}}
     <div class="modal-overlay modal-overlay--confirmar" data-senha-modal hidden>
         <div class="modal-usuario" role="alertdialog" aria-modal="true" aria-labelledby="senha-modal-titulo" aria-describedby="senha-modal-texto">
-            <i class="bi bi-key-fill modal-confirmar__icone modal-usuario__icone-senha" aria-hidden="true"></i>
+            <i class="bi bi-key-fill modal-usuario__icone-senha" aria-hidden="true"></i>
             <h2 id="senha-modal-titulo">Senha provisória</h2>
             <p id="senha-modal-texto">
                 Passe para <strong data-senha-nome></strong> entrar com o usuário <strong data-senha-usuario></strong>.
@@ -101,7 +101,7 @@
                 <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
                 Ela não aparece de novo. Se perder, redefina a senha.
             </p>
-            <div class="modal-confirmar__acoes">
+            <div class="modal-usuario__acoes">
                 <button type="button" class="botao botao--principal botao--full" data-senha-ok>Anotei a senha</button>
             </div>
         </div>

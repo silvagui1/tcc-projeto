@@ -1,8 +1,9 @@
 {{-- Layout das telas de acesso (login e "crie a sua senha"): sem navbar,
      com o painel da marca deixando claro que é o sistema interno da loja. --}}
+{{-- $semBanco: tela de instalação, quando as tabelas ainda não existem --}}
 @php
-    $nomeLoja = \App\Services\Configuracoes::valor('loja.nome');
-    $logoLoja = \App\Services\Configuracoes::logoUrl();
+    $nomeLoja = empty($semBanco) ? \App\Services\Configuracoes::valor('loja.nome') : \App\Services\Configuracoes::PADROES['loja.nome'];
+    $logoLoja = empty($semBanco) ? \App\Services\Configuracoes::logoUrl() : null;
 @endphp
 <!DOCTYPE html>
 <html lang="pt-br">
@@ -26,6 +27,10 @@
             var escuro = tema === 'escuro'
                 || (tema === 'sistema' && window.matchMedia('(prefers-color-scheme: dark)').matches);
             if (escuro) document.documentElement.setAttribute('data-theme', 'dark');
+            // tamanho do texto (Configurações > Aparência), também por aparelho
+            var texto = null;
+            try { texto = localStorage.getItem('texto'); } catch (e) {}
+            if (texto === 'grande' || texto === 'maior') document.documentElement.setAttribute('data-texto', texto);
         })();
     </script>
 

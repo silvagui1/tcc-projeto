@@ -13,8 +13,8 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 /**
- * A própria conta de quem está conectado: vincular e-mail (opcional),
- * trocar a senha e — depois de receber uma senha provisória do admin —
+ * A própria conta de quem está conectado: nome e usuário de login,
+ * vincular e-mail (opcional), trocar a senha e — depois de receber uma senha provisória do admin —
  * criar a senha definitiva antes de usar o sistema.
  *
  * Trocar a senha desconecta os outros aparelhos (middleware auth.session
@@ -22,6 +22,51 @@ use Illuminate\View\View;
  */
 class ContaController extends Controller
 {
+    /**
+     * Nome e usuário de login. Qualquer pessoa troca os próprios (o admin
+     * também troca os dos outros em Configurações > Usuários). Pede a senha
+     * atual: o usuário é metade do que se usa para entrar.
+     */
+    public function salvarDados(Request $request): JsonResponse
+    {
+        $usuario = $request->user();
+        $request->merge([
+            'nome' => trim((string) $request->input('nome')),
+            'usuario' => Str::lower(trim((string) $request->input('usuario'))),
+        ]);
+
+        $dados = $request->validate([
+            'nome' => ['required', 'string', 'max:80'],
+            'usuario' => ['required', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9._-]+$/', Rule::unique('users', 'usuario')->ignore($usuario)],
+            'senha_atual' => ['required', 'current_password'],
+        ], [
+            'nome.required' => 'Informe o seu nome.',
+            'nome.max' => 'O nome pode ter no máximo :max caracteres.',
+            'usuario.required' => 'Informe o usuário.',
+            'usuario.min' => 'O usuário precisa ter pelo menos :min caracteres.',
+            'usuario.max' => 'O usuário pode ter no máximo :max caracteres.',
+            'usuario.regex' => 'Use só letras minúsculas, números, ponto, hífen ou sublinhado (sem espaços nem acentos).',
+            'usuario.unique' => 'Esse usuário já existe.',
+            'senha_atual.required' => 'Confirme com a sua senha atual.',
+            'senha_atual.current_password' => 'A senha atual não confere.',
+        ]);
+
+        $antes = $usuario->usuario;
+        $usuario->update(['nome' => $dados['nome'], 'usuario' => $dados['usuario']]);
+
+        Atividade::registrar('acesso', $antes !== $usuario->usuario
+            ? "{$usuario->nome} trocou o usuário de login: {$antes} → {$usuario->usuario}"
+            : "{$usuario->nome} atualizou o nome da conta");
+
+        return response()->json([
+            'message' => $antes !== $usuario->usuario
+                ? "Dados salvos. A partir de agora, entre com o usuário {$usuario->usuario}."
+                : 'Dados salvos.',
+            'nome' => $usuario->nome,
+            'usuario' => $usuario->usuario,
+        ]);
+    }
+
     public function salvarEmail(Request $request): JsonResponse
     {
         $usuario = $request->user();

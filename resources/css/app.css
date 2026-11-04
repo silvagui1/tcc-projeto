@@ -980,8 +980,8 @@ a.chip {
     position: absolute;
     left: 50%;
     bottom: 44px; /* mesmo centro do botão de alternância */
-    width: 310px;
-    height: 310px;
+    width: 350px;
+    height: 350px;
     border-radius: 50%;
     /* azul-marinho um pouco mais escuro que os botões (--blue-900),
        clareando levemente da esquerda para a direita */
@@ -1020,19 +1020,21 @@ a.chip {
 
 .bottom-nav__arc a {
     --angle: 0deg;
-    --radius: 108px;
+    --radius: 126px;
     position: absolute;
     top: 0;
     left: 0;
-    width: 52px;
-    height: 52px;
-    margin: -26px 0 0 -26px;
+    width: 68px;
+    height: 58px;
+    margin: -29px 0 0 -34px;
     border-radius: 15px;
     background: var(--blue-900);
     color: var(--on-accent);
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 3px;
     font-size: var(--fs-20);
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);
     /* gira até o ângulo do item, anda o raio "para cima" e gira de volta
@@ -1049,6 +1051,16 @@ a.chip {
 .bottom-nav__arc a:nth-child(4) { --angle: 18deg; }
 .bottom-nav__arc a:nth-child(5) { --angle: 54deg; }
 .bottom-nav__arc a:nth-child(6) { --angle: 90deg; }
+
+/* nome do atalho embaixo do ícone (tamanho fixo: o arco não cresce junto
+   com "Tamanho do texto", senão os quadrados se encostariam) */
+.bottom-nav__arc a span {
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+}
 
 .bottom-nav__arc a.is-current {
     background: var(--pink-400);
@@ -1280,30 +1292,68 @@ a.chip {
     }
 }
 
-/* --- Pop-up de confirmação (apagar, arquivar...) -------------------------
-   Padrão de todas as confirmações: título, texto explicando a consequência
-   e as ações à direita (a destrutiva por último). Campeonatos (.champ-dialog)
-   e Clientes (.modal-confirmar) usam os mesmos raios, sombra e fundo. */
+/* --- Card de confirmação (apagar, arquivar, inativar, cancelar...) --------
+   Padrão ÚNICO de todas as confirmações do sistema — vale tanto para
+   <dialog class="dialogo-confirmar"> (estoque, campeonatos) quanto para
+   <div class="dialogo-confirmar"> dentro de .modal-overlay--confirmar
+   (clientes, vendas, configurações):
+
+     [ícone] Título da pergunta
+     Texto explicando a consequência
+     (campos extras opcionais em .dialogo-confirmar__corpo)
+                                   [Voltar] [Ação]
+
+   O ícone vem num selo colorido: vermelho para ações destrutivas (padrão),
+   --aviso para confirmações que não apagam nada. A ação principal fica
+   sempre à direita; no celular os botões ocupam a largura toda, com a ação
+   em cima (mais fácil de acertar com o polegar). */
 
 .dialogo-confirmar {
-    width: 400px;
+    width: 420px;
     max-width: calc(100% - 32px);
+    margin: auto;
     padding: var(--space-5);
     border: 1px solid var(--surface-border);
     border-radius: var(--radius-modal);
     background: var(--surface);
     color: var(--text);
     box-shadow: var(--shadow-modal);
+    text-align: left;
 }
 
 .dialogo-confirmar::backdrop {
     background: var(--backdrop);
 }
 
+.dialogo-confirmar__cabecalho {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+}
+
+.dialogo-confirmar__icone {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-full);
+    background: var(--perigo-fundo);
+    color: var(--perigo);
+    font-size: var(--fs-20);
+}
+
+.dialogo-confirmar__icone--aviso {
+    background: var(--aviso-fundo);
+    color: var(--aviso-texto);
+}
+
 .dialogo-confirmar__titulo {
-    margin: 0 0 var(--space-2);
+    margin: 0;
     font-size: var(--fs-18);
     font-weight: 800;
+    line-height: 1.3;
 }
 
 .dialogo-confirmar__texto {
@@ -1313,12 +1363,31 @@ a.chip {
     line-height: 1.5;
 }
 
+.dialogo-confirmar__texto[hidden] {
+    display: none;
+}
+
+.dialogo-confirmar__corpo {
+    margin-top: var(--space-4);
+}
+
 .dialogo-confirmar__acoes {
     display: flex;
     justify-content: flex-end;
     flex-wrap: wrap;
     gap: var(--space-2);
     margin-top: var(--space-5);
+}
+
+@media (max-width: 575.98px) {
+    .dialogo-confirmar__acoes {
+        flex-direction: column-reverse;
+    }
+
+    .dialogo-confirmar__acoes .botao {
+        width: 100%;
+        justify-content: center;
+    }
 }
 
 /* --- Configurações > Aparência: seletor de tema ---------------------------- */
@@ -1330,6 +1399,7 @@ a.chip {
 
 /* três opções num controle segmentado (claro / escuro / automático) */
 .theme-switch {
+    flex-wrap: wrap;
     display: inline-flex;
     padding: 3px;
     gap: 2px;
@@ -1375,6 +1445,7 @@ a.chip {
 body,
 .settings-card,
 .theme-switch {
+    flex-wrap: wrap;
     transition: background-color 0.2s ease, color 0.2s ease;
 }
 
@@ -1996,3 +2067,27 @@ summary:focus-visible {
 .busca-geral__campo input::-webkit-search-cancel-button {
     display: none;
 }
+
+/* --- Configurações > Aparência: tamanho do texto ---------------------------
+   Por aparelho (localStorage "texto", aplicado no <head> dos layouts). Todas
+   as letras do sistema usam --escala-texto, então basta trocar a escala. */
+
+:root[data-texto="grande"] {
+    --escala-texto: 1.15;
+}
+
+:root[data-texto="maior"] {
+    --escala-texto: 1.27;
+}
+
+.texto-amostra {
+    display: inline-block;
+    width: 1.1em;
+    font-weight: 800;
+    text-align: center;
+    line-height: 1;
+}
+
+.texto-amostra--normal { font-size: 13px; }
+.texto-amostra--grande { font-size: 16px; }
+.texto-amostra--maior { font-size: 19px; }

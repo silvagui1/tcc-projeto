@@ -5,9 +5,9 @@ namespace App\Services;
 use App\Models\Configuracao;
 
 /**
- * Configurações gerais da loja (tela Configurações). Valem para todos os
- * computadores da loja — não há login, então não existe configuração "por
- * usuário" (o tema claro/escuro, que é por aparelho, fica no navegador).
+ * Configurações gerais da loja (tela Configurações, só o admin altera).
+ * Valem para todos os computadores e contas da loja; o que é por aparelho
+ * (tema claro/escuro e tamanho do texto) fica no navegador.
  *
  * Os valores padrão moram aqui; o banco (tabela configuracoes) só guarda o
  * que alguém alterou. É registrado como singleton (ver AppServiceProvider):
