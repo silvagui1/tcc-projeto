@@ -17,3 +17,11 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
+
+# testes de ponta a ponta (Playwright)
+.env.e2e
+/e2e/.auth
+/e2e/resultados
+/e2e/relatorio
+/blob-report
+/playwright/.cache
