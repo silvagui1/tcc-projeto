@@ -42,7 +42,27 @@ const AVATAR_CORES = CONFIG_APP.avatarCores && CONFIG_APP.avatarCores.length
     ? CONFIG_APP.avatarCores
     : ['#8bbaed', '#b47194', '#53577d', '#6c6588', '#2e3045'];
 
-const ROTULOS_TIPO_CREDITO = { adicionar: 'Adicionado', descontar: 'Descontado', definir: 'Saldo definido' };
+const ROTULOS_TIPO_CREDITO = {
+    adicionar: 'Adicionado',
+    descontar: 'Descontado',
+    definir: 'Saldo definido',
+    expirar: 'Vencido',
+};
+
+/**
+ * Créditos valem 1 ano: mostra quanto vence primeiro e quando, abaixo do
+ * saldo. `vencimento` vem do servidor ({ valor, data }) ou é null.
+ */
+function renderizarVencimento(el, vencimento) {
+    if (!el) return;
+    if (!vencimento) {
+        el.hidden = true;
+        el.textContent = '';
+        return;
+    }
+    el.textContent = `${formatarMoeda(vencimento.valor)} vence em ${vencimento.data} · créditos valem 1 ano`;
+    el.hidden = false;
+}
 
 /**
  * Preenche a lista de movimentações de crédito (somente leitura) — usada no
@@ -683,7 +703,7 @@ function iniciarPaginaClientes() {
         inativar(ids);
     });
 
-    // ---- Exportação (CSV) ----------------------------------------------------
+    // ---- Exportação (.xlsx) ---------------------------------------------------
 
     if (botaoExportarSelecionados) {
         botaoExportarSelecionados.addEventListener('click', () => {
@@ -713,6 +733,7 @@ function iniciarPaginaClientes() {
             criado: modalDetalhes.querySelector('[data-detalhes-criado]'),
             observacoes: modalDetalhes.querySelector('[data-detalhes-observacoes]'),
             saldo: modalDetalhes.querySelector('[data-detalhes-saldo]'),
+            vencimento: modalDetalhes.querySelector('[data-detalhes-vencimento]'),
             historicoLista: modalDetalhes.querySelector('[data-detalhes-historico]'),
             semHistorico: modalDetalhes.querySelector('[data-detalhes-sem-historico]'),
             whatsappBotao: modalDetalhes.querySelector('[data-detalhes-whatsapp-botao]'),
@@ -825,6 +846,7 @@ function iniciarPaginaClientes() {
                 }
 
                 dRefs.saldo.textContent = formatarMoeda(cliente.creditos);
+                renderizarVencimento(dRefs.vencimento, cliente.vencimento);
 
                 renderizarHistorico(dRefs.historicoLista, dRefs.semHistorico, cliente.historico);
 
@@ -879,6 +901,7 @@ function iniciarPaginaClientes() {
         const previewIniciais = form.querySelector('[data-preview-iniciais]');
         const iconeVazio = form.querySelector('[data-preview-icone-vazio]');
         const creditosExibicao = form.querySelector('[data-creditos-exibicao]');
+        const creditosVencimento = form.querySelector('[data-creditos-vencimento]');
         const inputObservacoes = form.querySelector('[data-input-observacoes]');
         const contadorObservacoes = form.querySelector('[data-contador-observacoes]');
         const inputNascimento = form.querySelector('[data-input-nascimento]');
@@ -1287,6 +1310,7 @@ function iniciarPaginaClientes() {
                 saldoBase = Number(dados.creditos) || 0;
                 if (creditosExibicao) creditosExibicao.textContent = formatarMoeda(saldoBase);
                 renderizarHistorico(historicoLista, historicoVazio, dados.historico);
+                renderizarVencimento(creditosVencimento, dados.vencimento);
                 houveMovimento = true;
                 limparCamposCreditos();
                 mostrarMensagemCreditos(textoResumoMovimento(tipo, op.valor, saldoBase), 'sucesso');
@@ -1412,6 +1436,7 @@ function iniciarPaginaClientes() {
             fechar,
             inputCreditos,
             creditosExibicao,
+            creditosVencimento,
             inputWhatsapp,
             inputStatus,
             botaoAbrirWhatsapp,
@@ -1448,6 +1473,7 @@ function iniciarPaginaClientes() {
     function abrirModalCriacao() {
         modalCriar.form.reset();
         modalCriar.definirSaldoBase(0);
+        renderizarVencimento(modalCriar.creditosVencimento, null);
         modalCriar.previewImagem.hidden = true;
         modalCriar.previewImagem.src = '';
         if (modalCriar.iconeVazio) modalCriar.iconeVazio.hidden = false;
@@ -1491,6 +1517,7 @@ function iniciarPaginaClientes() {
             if (inputStatus) inputStatus.value = cliente.status || 'ativo';
             atualizarSeloStatus();
             definirSaldoBase(cliente.creditos);
+            renderizarVencimento(modalEditar.creditosVencimento, cliente.vencimento);
             modalEditar.botaoSelecionarFoto.classList.remove('tem-foto');
             renderizarHistorico(historicoLista, historicoVazio, cliente.historico);
 

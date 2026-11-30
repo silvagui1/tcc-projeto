@@ -18,7 +18,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>@yield('titulo') — {{ $nomeLoja }}</title>
-    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="32x32">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="16x16 32x32 48x48 64x64">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css">
     <script>
         (function () {
@@ -91,7 +91,7 @@
 <body>
     <header class="erro__topo">
         <span class="erro__logo {{ $logoLoja ? 'erro__logo--personalizada' : '' }}">
-            <img src="{{ $logoLoja ?? asset('images/logo-navbar.svg') }}" alt="">
+            <img src="{{ $logoLoja ?? asset('images/logo-simbolo.svg') }}" alt="">
         </span>
         <div>
             <strong class="erro__loja">{{ $nomeLoja }}</strong>

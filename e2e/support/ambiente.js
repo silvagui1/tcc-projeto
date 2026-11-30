@@ -42,7 +42,7 @@ export function garantirAmbiente() {
         writeFileSync(ARQUIVO_ENV, [
             '# Gerado pelos testes de ponta a ponta (e2e/support/ambiente.js).',
             '# Pode apagar: ele é recriado na próxima execução.',
-            'APP_NAME=ArtPlay',
+            'APP_NAME=PopStop',
             'APP_ENV=e2e',
             `APP_KEY=${chave}`,
             'APP_DEBUG=true',
@@ -58,7 +58,6 @@ export function garantirAmbiente() {
             'MAIL_MAILER=array',
             'FILESYSTEM_DISK=local',
             'VERIFICAR_INSTALACAO=false',
-            'UPLOADS_NA_PASTA_PUBLICA=false',
             '',
         ].join('\n'));
     }

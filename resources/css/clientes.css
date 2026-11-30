@@ -1556,6 +1556,17 @@ a.cliente-linha__whatsapp:hover {
     font-variant-numeric: tabular-nums;
 }
 
+/* próximo vencimento dos créditos (valem 1 ano), logo abaixo do saldo */
+.perfil__saldo:has(+ .creditos__vencimento:not([hidden])) {
+    margin-bottom: 2px;
+}
+
+.creditos__vencimento {
+    margin: 0 0 var(--space-4);
+    font-size: var(--fs-13);
+    color: var(--text-muted);
+}
+
 .perfil__subtitulo {
     margin: var(--space-4) 0 var(--space-2);
     font-size: var(--fs-12);

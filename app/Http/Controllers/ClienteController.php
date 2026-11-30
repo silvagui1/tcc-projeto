@@ -7,7 +7,7 @@ use App\Http\Requests\UpdateClienteRequest;
 use App\Models\Atividade;
 use App\Models\Cliente;
 use App\Models\ClienteCreditoHistorico;
-use App\Support\Csv;
+use App\Support\Planilha;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -160,6 +160,7 @@ class ClienteController extends Controller
             'cor_avatar' => $cliente->cor_avatar,
             'criado_em' => $cliente->created_at->format('d/m/Y'),
             'historico' => $this->historicoJson($cliente),
+            'vencimento' => $this->vencimentoJson($cliente),
         ]);
     }
 
@@ -189,15 +190,23 @@ class ClienteController extends Controller
             $dados['foto'] = $request->file('foto')->store('clientes', 'public');
         }
 
-        $cliente = Cliente::create($dados);
+        $creditosIniciais = round((float) ($dados['creditos'] ?? 0), 2);
+        $dados['creditos'] = 0;
 
-        // Créditos iniciais (definidos no cartão de créditos do modal de
-        // criação) entram no histórico como um único lançamento "definir",
-        // para o extrato do cliente já nascer com um saldo de partida
-        // explicado, em vez de um saldo "do nada".
-        if ((float) $cliente->creditos > 0) {
-            $this->registrarHistoricoCreditos($cliente, 'definir', 0.0, (float) $cliente->creditos);
-        }
+        $cliente = DB::transaction(function () use ($dados, $creditosIniciais) {
+            $cliente = Cliente::create($dados);
+
+            // Créditos iniciais (definidos no cartão de créditos do modal de
+            // criação) entram no histórico como um único lançamento "definir",
+            // para o extrato do cliente já nascer com um saldo de partida
+            // explicado, em vez de um saldo "do nada". Valem 1 ano, como
+            // qualquer crédito.
+            if ($creditosIniciais > 0) {
+                $cliente->movimentarCreditos('definir', $creditosIniciais);
+            }
+
+            return $cliente;
+        });
 
         Atividade::registrar('clientes', "Cliente cadastrado: {$cliente->nome}");
 
@@ -292,8 +301,8 @@ class ClienteController extends Controller
                 throw ValidationException::withMessages(['valor' => 'O saldo já é esse valor.']);
             }
 
-            $atual->update(['creditos' => $saldoNovo]);
-            $this->registrarHistoricoCreditos($atual, $tipo, $saldoAnterior, $saldoNovo, $motivo);
+            // saldo, lotes com validade de 1 ano e extrato de uma vez só
+            $atual->movimentarCreditos($tipo, $valor, $motivo);
         });
 
         $cliente->refresh();
@@ -307,28 +316,24 @@ class ClienteController extends Controller
             'message' => 'Saldo atualizado com sucesso!',
             'creditos' => (float) $cliente->creditos,
             'historico' => $this->historicoJson($cliente),
+            'vencimento' => $this->vencimentoJson($cliente),
         ]);
     }
 
     /**
-     * Registra um lançamento no extrato de créditos do cliente. Em "definir"
-     * o valor registrado é o próprio saldo definido (o que o usuário digitou),
-     * não a diferença — assim o extrato diz "Saldo definido · R$ 50,00".
+     * Próximo vencimento de créditos do cliente (créditos valem 1 ano), ou
+     * null se ele não tem créditos a vencer.
+     *
+     * @return array{valor: float, data: string}|null
      */
-    private function registrarHistoricoCreditos(
-        Cliente $cliente,
-        string $tipo,
-        float $saldoAnterior,
-        float $saldoNovo,
-        ?string $motivo = null,
-    ): void {
-        $cliente->historicoCreditos()->create([
-            'tipo' => $tipo,
-            'valor' => $tipo === 'definir' ? $saldoNovo : abs($saldoNovo - $saldoAnterior),
-            'saldo_anterior' => $saldoAnterior,
-            'saldo_novo' => $saldoNovo,
-            'motivo' => $motivo,
-        ]);
+    private function vencimentoJson(Cliente $cliente): ?array
+    {
+        $lote = $cliente->proximoVencimentoCreditos();
+
+        return $lote ? [
+            'valor' => (float) $lote->restante,
+            'data' => $lote->expira_em->format('d/m/Y'),
+        ] : null;
     }
 
     /**
@@ -383,7 +388,7 @@ class ClienteController extends Controller
     }
 
     /**
-     * Exporta clientes em CSV — os selecionados (via ?ids=1,2,3, usado pela
+     * Exporta clientes em planilha (.xlsx) — os selecionados (via ?ids=1,2,3, usado pela
      * barra de seleção) ou, sem seleção, todos os que batem com os filtros
      * de busca atuais.
      */
@@ -401,14 +406,14 @@ class ClienteController extends Controller
             [['Nome', 'Data de nascimento', 'WhatsApp', 'Status', 'Créditos (R$)', 'Observações']],
             $clientes->map(fn (Cliente $cliente) => [
                 $cliente->nome,
-                $cliente->data_nascimento?->format('d/m/Y') ?? '',
+                $cliente->data_nascimento ?? '',
                 $cliente->whatsapp ?? '',
                 $cliente->status,
-                number_format((float) $cliente->creditos, 2, ',', '.'),
+                round((float) $cliente->creditos, 2),
                 $cliente->observacoes ?? '',
             ])->all(),
         );
 
-        return Csv::resposta($linhas, 'clientes-'.now()->format('Y-m-d').'.csv');
+        return Planilha::resposta($linhas, 'clientes-'.now()->format('Y-m-d').'.xlsx');
     }
 }

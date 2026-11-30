@@ -1853,6 +1853,199 @@
     line-height: 1.4;
 }
 
+/* tipos só de alguns jogos somem quando o jogo escolhido é outro
+   (o display:flex de .champ-segmento--tipo venceria o [hidden]) */
+.champ-segmento--tipo[hidden] {
+    display: none;
+}
+
+/* "Commander Night · Magic": o jogo do tipo, em letra menor */
+.champ-segmento__jogos {
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--camp-tint);
+    color: var(--camp-tint-texto);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .02em;
+}
+
+.champ-segmento input:checked + span .champ-segmento__jogos {
+    background: rgb(255 255 255 / .2);
+    color: var(--white);
+}
+
+/* "+ Novo tipo": última casa da grade dos tipos, tracejada */
+.champ-tipos__novo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border: 1px dashed var(--camp-tint-borda);
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--camp-acento);
+    font: inherit;
+    font-size: var(--fs-13);
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color .12s, border-color .12s;
+}
+
+.champ-tipos__novo:hover,
+.champ-tipos__novo[aria-expanded="true"] {
+    border-color: var(--camp-acento);
+    background: var(--camp-tint);
+}
+
+.champ-tipos__novo:focus-visible,
+.champ-link-botao:focus-visible,
+.champ-novo__fechar:focus-visible {
+    outline: 2px solid var(--camp-acento);
+    outline-offset: 2px;
+}
+
+/* botão com cara de link ("+ Novo jogo", "Apagar este tipo") */
+.champ-link-botao {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--camp-acento);
+    font: inherit;
+    font-size: var(--fs-12);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.champ-link-botao:hover {
+    text-decoration: underline;
+}
+
+.champ-link-botao[hidden] {
+    display: none;
+}
+
+.champ-link-botao--perigo {
+    margin-left: 6px;
+    color: var(--red-700);
+}
+
+/* rótulo do campo com uma ação do lado direito */
+.champ-campo__rotulo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+/* painéis de cadastro rápido (jogo e tipo novos) */
+.champ-novo {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+    padding: 12px;
+    border: 1px solid var(--camp-tint-borda);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+}
+
+.champ-novo[hidden] {
+    display: none;
+}
+
+.champ-novo--jogo {
+    margin-top: 0;
+    margin-bottom: var(--space-3);
+}
+
+.champ-modal .champ-novo .campo {
+    margin-bottom: 0;
+}
+
+.champ-novo__topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--text);
+    font-size: var(--fs-14);
+}
+
+.champ-novo__fechar {
+    display: inline-flex;
+    padding: 4px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.champ-novo__fechar:hover {
+    background: var(--field);
+    color: var(--text);
+}
+
+.champ-novo__linha {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.champ-novo__linha input {
+    flex: 1 1 180px;
+    min-width: 0;
+}
+
+.champ-novo__opcoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.champ-segmento--icone > span {
+    justify-content: center;
+    width: 38px;
+    padding: 7px 0;
+    font-size: var(--fs-14);
+}
+
+.champ-novo__checklist {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.champ-modal .campo .champ-novo__item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    color: var(--text-soft);
+    font-size: var(--fs-13);
+    font-weight: 500;
+    line-height: 1.35;
+    cursor: pointer;
+}
+
+.champ-modal .campo .champ-novo__item input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 1px 0 0;
+    padding: 0;
+    accent-color: var(--camp-acento);
+}
+
+.champ-novo__acoes {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+}
+
 /* "repete toda semana" */
 .champ-switch {
     display: flex;

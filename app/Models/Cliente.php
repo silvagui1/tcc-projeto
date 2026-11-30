@@ -6,6 +6,7 @@ use App\Services\Configuracoes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -35,6 +36,12 @@ class Cliente extends Model
     public const CADASTRO_CLIENTE = 'cliente';
     public const CADASTRO_PROVISORIO = 'provisorio';
     public const CADASTRO_AVULSO = 'avulso';
+
+    /**
+     * Por quanto tempo um crédito recebido pode ser gasto. Depois disso o
+     * que sobrou dele vence (ver expirarCreditosVencidos).
+     */
+    public const VALIDADE_CREDITOS_MESES = 12;
 
     protected $fillable = [
         'nome',
@@ -82,36 +89,166 @@ class Cliente extends Model
             ->withTimestamps();
     }
 
+    public function lotesCredito()
+    {
+        return $this->hasMany(ClienteCreditoLote::class);
+    }
+
     /**
      * Soma (valor positivo) ou desconta (negativo) créditos do saldo e
      * registra o lançamento no histórico — usado pela premiação dos
-     * campeonatos. Chamar dentro de uma DB::transaction: a linha é travada
-     * para dois lançamentos simultâneos não calcularem sobre o mesmo saldo.
+     * campeonatos.
      *
      * @throws ValidationException quando o saldo ficaria negativo
      */
     public function lancarCredito(float $valor, string $motivo): void
     {
-        $atual = self::query()->whereKey($this->id)->lockForUpdate()->firstOrFail();
-        $saldoAnterior = (float) $atual->creditos;
-        $saldoNovo = round($saldoAnterior + $valor, 2);
+        $this->movimentarCreditos($valor >= 0 ? 'adicionar' : 'descontar', abs($valor), $motivo);
+    }
 
-        if ($saldoNovo < 0) {
-            throw ValidationException::withMessages([
-                'creditos' => "Saldo insuficiente: {$atual->nome} tem R$ ".number_format($saldoAnterior, 2, ',', '.').' em créditos.',
+    /**
+     * Único ponto do sistema que muda o saldo de créditos: atualiza
+     * `creditos`, os lotes com validade e o extrato, tudo na mesma transação.
+     * A linha do cliente é travada para dois lançamentos simultâneos não
+     * calcularem sobre o mesmo saldo.
+     *
+     * - adicionar: cria um lote novo, válido por 1 ano a partir de hoje;
+     * - descontar: gasta dos lotes que vencem primeiro;
+     * - definir: o saldo passa a ser `$valor` (a diferença vira lote novo ou
+     *   é descontada dos lotes, como acima).
+     *
+     * @param  'adicionar'|'descontar'|'definir'  $tipo
+     *
+     * @throws ValidationException quando o saldo ficaria negativo
+     */
+    public function movimentarCreditos(string $tipo, float $valor, ?string $motivo = null): void
+    {
+        DB::transaction(function () use ($tipo, $valor, $motivo) {
+            $atual = self::query()->whereKey($this->id)->lockForUpdate()->firstOrFail();
+            $saldoAnterior = round((float) $atual->creditos, 2);
+            $valor = round($valor, 2);
+
+            $saldoNovo = round(match ($tipo) {
+                'adicionar' => $saldoAnterior + $valor,
+                'descontar' => $saldoAnterior - $valor,
+                'definir' => $valor,
+            }, 2);
+
+            if ($saldoNovo < 0) {
+                throw ValidationException::withMessages([
+                    'creditos' => "Saldo insuficiente: {$atual->nome} tem R$ ".number_format($saldoAnterior, 2, ',', '.').' em créditos.',
+                ]);
+            }
+
+            $diferenca = round($saldoNovo - $saldoAnterior, 2);
+
+            if ($diferenca > 0) {
+                $atual->lotesCredito()->create([
+                    'valor' => $diferenca,
+                    'restante' => $diferenca,
+                    'expira_em' => today()->addMonths(self::VALIDADE_CREDITOS_MESES),
+                ]);
+            } elseif ($diferenca < 0) {
+                $atual->consumirLotes(-$diferenca);
+            }
+
+            $atual->update(['creditos' => $saldoNovo]);
+            $this->creditos = $saldoNovo;
+
+            $atual->historicoCreditos()->create([
+                'tipo' => $tipo,
+                // em "definir" o extrato mostra o saldo definido, não a diferença
+                'valor' => $tipo === 'definir' ? $saldoNovo : abs($diferenca),
+                'saldo_anterior' => $saldoAnterior,
+                'saldo_novo' => $saldoNovo,
+                'motivo' => $motivo !== null ? Str::limit($motivo, 120, '') : null,
             ]);
+        });
+    }
+
+    /**
+     * Tira `$valor` dos lotes, começando pelo que vence primeiro. Se os lotes
+     * não cobrirem tudo (saldo antigo, de antes da validade existir), o
+     * resto sai só do saldo, sem lote.
+     */
+    private function consumirLotes(float $valor): void
+    {
+        $falta = round($valor, 2);
+
+        $lotes = $this->lotesCredito()->comSaldo()->ordemDeUso()->lockForUpdate()->get();
+
+        foreach ($lotes as $lote) {
+            if ($falta <= 0) {
+                break;
+            }
+
+            $usado = min((float) $lote->restante, $falta);
+            $lote->update(['restante' => round((float) $lote->restante - $usado, 2)]);
+            $falta = round($falta - $usado, 2);
+        }
+    }
+
+    /**
+     * Lote de créditos que vence primeiro (com o valor que ainda resta
+     * nele), ou null se o cliente não tem créditos a vencer.
+     */
+    public function proximoVencimentoCreditos(): ?ClienteCreditoLote
+    {
+        return $this->lotesCredito()->comSaldo()
+            ->whereDate('expira_em', '>=', today())
+            ->ordemDeUso()
+            ->first();
+    }
+
+    /**
+     * Baixa do saldo os créditos que passaram de 1 ano sem ser usados, com
+     * um lançamento "Créditos vencidos" no extrato de cada cliente. Roda
+     * todo dia (agendador e ExpirarCreditos, no primeiro acesso do dia).
+     *
+     * @return int quantos clientes tiveram créditos vencidos
+     */
+    public static function expirarCreditosVencidos(): int
+    {
+        $clientes = ClienteCreditoLote::vencidos()->distinct()->pluck('cliente_id');
+
+        foreach ($clientes as $clienteId) {
+            DB::transaction(function () use ($clienteId) {
+                $cliente = self::query()->whereKey($clienteId)->lockForUpdate()->first();
+
+                if (! $cliente) {
+                    return;
+                }
+
+                $lotes = $cliente->lotesCredito()->vencidos()->lockForUpdate()->get();
+                $saldoAnterior = round((float) $cliente->creditos, 2);
+                // nunca baixa mais do que o saldo (caso o saldo tenha sido
+                // mexido por fora dos lotes)
+                $vencido = round(min((float) $lotes->sum('restante'), $saldoAnterior), 2);
+
+                $lotes->each->update(['restante' => 0]);
+
+                if ($vencido <= 0) {
+                    return;
+                }
+
+                $saldoNovo = round($saldoAnterior - $vencido, 2);
+                $cliente->update(['creditos' => $saldoNovo]);
+
+                $datas = $lotes->map(fn (ClienteCreditoLote $l) => $l->expira_em->format('d/m/Y'))->unique()->implode(', ');
+
+                $cliente->historicoCreditos()->create([
+                    'tipo' => 'expirar',
+                    'valor' => $vencido,
+                    'saldo_anterior' => $saldoAnterior,
+                    'saldo_novo' => $saldoNovo,
+                    'motivo' => Str::limit("Validade de 1 ano encerrada em {$datas}", 120, ''),
+                ]);
+
+                Atividade::registrar('clientes', 'Créditos vencidos: R$ '.number_format($vencido, 2, ',', '.')." de {$cliente->nome}");
+            });
         }
 
-        $atual->update(['creditos' => $saldoNovo]);
-        $this->creditos = $saldoNovo;
-
-        $atual->historicoCreditos()->create([
-            'tipo' => $valor >= 0 ? 'adicionar' : 'descontar',
-            'valor' => abs($valor),
-            'saldo_anterior' => $saldoAnterior,
-            'saldo_novo' => $saldoNovo,
-            'motivo' => Str::limit($motivo, 120, ''),
-        ]);
+        return $clientes->count();
     }
 
     /**

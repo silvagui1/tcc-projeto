@@ -8,6 +8,7 @@ use App\Models\Campeonato;
 use App\Models\Cliente;
 use App\Models\JogoCarta;
 use App\Models\Premio;
+use App\Models\TipoCampeonato;
 use App\Models\Venda;
 use App\Models\VendaItem;
 use Illuminate\Http\JsonResponse;
@@ -40,7 +41,7 @@ class CampeonatoController extends Controller
         $filtros = [
             'busca' => trim((string) $request->query('busca', '')),
             'jogo' => in_array($request->query('jogo'), JogoCarta::chaves(), true) ? $request->query('jogo') : '',
-            'tipo' => array_key_exists((string) $request->query('tipo'), Campeonato::TIPOS) ? $request->query('tipo') : '',
+            'tipo' => array_key_exists((string) $request->query('tipo'), Campeonato::tipos()) ? $request->query('tipo') : '',
             'status' => in_array($request->query('status'), ['ativo', 'finalizado'], true) ? $request->query('status') : '',
             'ordenar' => $request->query('ordenar') === 'antigos' ? 'antigos' : 'recentes',
         ];
@@ -80,7 +81,7 @@ class CampeonatoController extends Controller
     public function banner(Request $request): Response
     {
         $jogo = (string) $request->query('jogo', '');
-        $tipo = array_key_exists((string) $request->query('tipo'), Campeonato::TIPOS) ? $request->query('tipo') : 'liga';
+        $tipo = array_key_exists((string) $request->query('tipo'), Campeonato::tipos()) ? $request->query('tipo') : 'liga';
 
         return response(Campeonato::svgBanner($jogo, $tipo), 200, [
             'Content-Type' => 'image/svg+xml',
@@ -267,6 +268,120 @@ class CampeonatoController extends Controller
         Atividade::registrar('campeonatos', "Campeonato apagado: {$nome}");
 
         return $this->responder($request, $mensagem);
+    }
+
+    // ---------------------------------------------------------------------
+    // Jogos e tipos novos (direto no pop-up de criar/editar)
+    // ---------------------------------------------------------------------
+
+    /**
+     * Jogo que ainda não está na lista (Yu-Gi-Oh!, Lorcana...). É o mesmo
+     * cadastro de Configurações > Estoque: o jogo passa a valer também no
+     * estoque de cartas.
+     */
+    public function salvarJogo(Request $request): JsonResponse
+    {
+        $request->merge(['nome' => trim((string) $request->input('nome'))]);
+        $dados = $request->validate([
+            'nome' => ['required', 'string', 'max:60', Rule::unique('jogos_carta', 'nome')],
+        ], [
+            'nome.required' => 'Dê um nome ao jogo.',
+            'nome.unique' => 'Esse jogo já está cadastrado.',
+            'nome.max' => 'O nome pode ter no máximo :max caracteres.',
+        ]);
+
+        $jogo = JogoCarta::cadastrar($dados['nome']);
+        Atividade::registrar('campeonatos', "Jogo cadastrado pelos campeonatos: {$jogo->nome}");
+
+        return response()->json([
+            'mensagem' => "“{$jogo->nome}” cadastrado.",
+            'jogo' => ['chave' => $jogo->chave, 'nome' => $jogo->nome],
+        ]);
+    }
+
+    /**
+     * Tipo de campeonato novo. Pode valer para todos os jogos (nenhum
+     * marcado) ou só para os escolhidos. Oficial = tem checklist.
+     */
+    public function salvarTipo(Request $request): JsonResponse
+    {
+        $request->merge([
+            'rotulo' => trim((string) $request->input('rotulo')),
+            'resumo' => trim((string) $request->input('resumo')) ?: null,
+            'estrutura' => trim((string) $request->input('estrutura')) ?: null,
+            'oficial' => $request->boolean('oficial'),
+        ]);
+
+        $dados = $request->validate([
+            'rotulo' => ['required', 'string', 'max:40', Rule::unique('tipos_campeonato', 'rotulo')],
+            'icone' => ['required', Rule::in(array_keys(TipoCampeonato::ICONES))],
+            'oficial' => ['boolean'],
+            'requisitos' => ['nullable', 'array', 'required_if:oficial,true'],
+            'requisitos.*' => [Rule::in(array_keys(Campeonato::REQUISITOS))],
+            'jogos' => ['nullable', 'array'],
+            'jogos.*' => [Rule::in(JogoCarta::chaves())],
+            'resumo' => ['nullable', 'string', 'max:160'],
+            'estrutura' => ['nullable', 'string', 'max:120'],
+        ], [
+            'rotulo.required' => 'Dê um nome ao tipo.',
+            'rotulo.unique' => 'Já existe um tipo com esse nome.',
+            'rotulo.max' => 'O nome pode ter no máximo :max caracteres.',
+            'icone.*' => 'Escolha um ícone.',
+            'requisitos.required_if' => 'Evento oficial: marque ao menos um item do checklist.',
+            'requisitos.*.in' => 'Item do checklist inválido.',
+            'jogos.*.in' => 'Um dos jogos não foi encontrado.',
+            'resumo.max' => 'A descrição pode ter no máximo :max caracteres.',
+            'estrutura.max' => 'A estrutura pode ter no máximo :max caracteres.',
+        ]);
+
+        $tipo = TipoCampeonato::create([
+            'chave' => TipoCampeonato::novaChave($dados['rotulo']),
+            'rotulo' => $dados['rotulo'],
+            'icone' => $dados['icone'],
+            'oficial' => $dados['oficial'],
+            'requisitos' => $dados['oficial'] ? array_values(array_unique($dados['requisitos'] ?? [])) : [],
+            'jogos' => array_values(array_unique($dados['jogos'] ?? [])),
+            'resumo' => $dados['resumo'],
+            'estrutura' => $dados['estrutura'],
+            'padrao' => false,
+        ]);
+
+        $jogos = collect($tipo->jogos)->map(fn (string $chave) => JogoCarta::nomeDe($chave));
+        Atividade::registrar('campeonatos', "Tipo de campeonato cadastrado: {$tipo->rotulo}"
+            .($jogos->isNotEmpty() ? ' ('.$jogos->join(', ').')' : ''));
+
+        return response()->json([
+            'mensagem' => "Tipo “{$tipo->rotulo}” cadastrado.",
+            'chave' => $tipo->chave,
+            'html' => view('pages.campeonatos.partials.tipo-opcao', [
+                'chave' => $tipo->chave,
+                'infoTipo' => TipoCampeonato::todos()[$tipo->chave],
+                'marcado' => true,
+            ])->render(),
+        ]);
+    }
+
+    /**
+     * Apaga um tipo cadastrado pela loja, se nenhum campeonato usa. Os
+     * quatro do sistema não saem.
+     */
+    public function apagarTipo(TipoCampeonato $tipoCampeonato): JsonResponse
+    {
+        if ($tipoCampeonato->padrao) {
+            return response()->json(['message' => 'Os tipos do sistema não podem ser apagados.'], 422);
+        }
+
+        $usos = $tipoCampeonato->campeonatos()->count();
+        if ($usos > 0) {
+            return response()->json([
+                'message' => "“{$tipoCampeonato->rotulo}” tem {$usos} ".($usos === 1 ? 'campeonato' : 'campeonatos').' e não pode ser apagado.',
+            ], 422);
+        }
+
+        $tipoCampeonato->delete();
+        Atividade::registrar('campeonatos', "Tipo de campeonato apagado: {$tipoCampeonato->rotulo}");
+
+        return response()->json(['mensagem' => "Tipo “{$tipoCampeonato->rotulo}” apagado."]);
     }
 
     // ---------------------------------------------------------------------

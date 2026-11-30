@@ -265,6 +265,12 @@ document.addEventListener('DOMContentLoaded', () => {
         confirmar.showModal();
     });
 
+    // para os cadastros rápidos do formulário (jogo/tipo novo)
+    ajudantes.toast = toast;
+    ajudantes.confirmar = ({ titulo, texto, sim }) => pedirConfirmacao({
+        dataset: { confirmarTitulo: titulo, confirmar: texto, confirmarSim: sim },
+    });
+
     const enviar = async (form, submitter = null) => {
         // "ao inscrever, receber em": a forma escolhida vai junto
         const formaJunto = form.querySelector('[data-forma-junto]');
@@ -460,8 +466,9 @@ const lerReais = (texto) => parseFloat(String(texto).replace(/[^\d,.-]/g, '').re
  * sistema ao vivo, dica do "repete toda semana" e o total dos prêmios.
  */
 function iniciarFormulario(form) {
-    const tipos = form.querySelectorAll('[data-tipo-radio]');
+    const listaTipos = form.querySelector('[data-tipos-lista]');
     const descricao = form.querySelector('[data-tipo-descricao]');
+    const apagarTipo = form.querySelector('[data-tipo-apagar]');
     const oficial = form.querySelector('[data-oficial-bloco]');
     const jogo = form.querySelector('[data-jogo-select]');
     const bannerSistema = form.querySelector('[data-banner-sistema]');
@@ -476,7 +483,8 @@ function iniciarFormulario(form) {
     const totalPadrao = total?.textContent;
     let semanalMexido = Boolean(semanal?.dataset.semanalMexido);
 
-    const tipoMarcado = () => [...tipos].find((radio) => radio.checked);
+    // consulta sempre de novo: tipos novos entram na lista depois
+    const tipoMarcado = () => form.querySelector('[data-tipo-radio]:checked');
 
     const atualizarBanner = () => {
         if (!bannerSistema) return;
@@ -517,18 +525,47 @@ function iniciarFormulario(form) {
             + (valorInscricao > 0 ? ` · equivale a ${Math.ceil(soma / valorInscricao)} ${Math.ceil(soma / valorInscricao) === 1 ? 'inscrição paga' : 'inscrições pagas'}` : '');
     };
 
-    tipos.forEach((radio) => radio.addEventListener('change', () => {
+    const aoTrocarTipo = () => {
         const marcado = tipoMarcado();
+        if (!marcado) return;
         if (descricao) descricao.textContent = marcado.dataset.descricao;
         if (oficial) oficial.hidden = !marcado.dataset.oficial;
+        // só os tipos cadastrados pela loja podem ser apagados
+        if (apagarTipo) apagarTipo.hidden = !marcado.closest('[data-tipo-opcao]')?.dataset.tipoApagarUrl;
         // liga semanal costuma repetir: sugere ligado enquanto ninguém mexeu
         if (!semanalMexido && semanal) {
             semanal.checked = marcado.value === 'liga';
             atualizarSemanal();
         }
         atualizarBanner();
-    }));
-    jogo?.addEventListener('change', atualizarBanner);
+    };
+
+    const marcarTipo = (radio) => {
+        if (!radio) return;
+        radio.checked = true;
+        aoTrocarTipo();
+    };
+
+    // tipos só de alguns jogos: aparecem quando um deles está escolhido; se o
+    // marcado sumiu, volta para o primeiro que vale
+    const filtrarTipos = () => {
+        if (!listaTipos || !jogo) return;
+        listaTipos.querySelectorAll('[data-tipo-opcao]').forEach((opcao) => {
+            const jogos = opcao.dataset.jogos.split(' ').filter(Boolean);
+            opcao.hidden = jogos.length > 0 && !jogos.includes(jogo.value);
+        });
+        if (!tipoMarcado() || tipoMarcado().closest('[data-tipo-opcao]').hidden) {
+            marcarTipo(listaTipos.querySelector('[data-tipo-opcao]:not([hidden]) [data-tipo-radio]'));
+        }
+    };
+
+    listaTipos?.addEventListener('change', (event) => {
+        if (event.target.matches('[data-tipo-radio]')) aoTrocarTipo();
+    });
+    jogo?.addEventListener('change', () => {
+        filtrarTipos();
+        atualizarBanner();
+    });
     semanal?.addEventListener('change', () => { semanalMexido = true; atualizarSemanal(); });
     data?.addEventListener('change', atualizarSemanal);
     horario?.addEventListener('change', atualizarSemanal);
@@ -537,8 +574,254 @@ function iniciarFormulario(form) {
     if (!semanalMexido && semanal && tipoMarcado()?.value === 'liga') {
         semanal.checked = true;
     }
+    if (apagarTipo) apagarTipo.hidden = !tipoMarcado()?.closest('[data-tipo-opcao]')?.dataset.tipoApagarUrl;
+    filtrarTipos();
     atualizarSemanal();
     atualizarTotal();
+
+    iniciarNovoJogo(form, jogo, () => {
+        filtrarTipos();
+        atualizarBanner();
+    });
+    iniciarNovoTipo(form, jogo, (opcao) => {
+        // o tipo novo entra antes do botão "Novo tipo", já marcado
+        listaTipos.querySelector('[data-novo-tipo-abrir]').before(opcao);
+        filtrarTipos();
+        marcarTipo(opcao.querySelector('[data-tipo-radio]'));
+    });
+
+    apagarTipo?.addEventListener('click', async () => {
+        const marcado = tipoMarcado();
+        const opcao = marcado?.closest('[data-tipo-opcao]');
+        if (!opcao?.dataset.tipoApagarUrl) return;
+
+        const confirmado = await ajudantes.confirmar({
+            titulo: 'Apagar tipo?',
+            texto: `O tipo “${marcado.dataset.rotulo}” sai da lista. Só dá para apagar se nenhum campeonato usa ele.`,
+            sim: 'Apagar tipo',
+        });
+        if (!confirmado) return;
+
+        const corpo = new FormData();
+        corpo.append('_method', 'DELETE');
+        const resposta = await enviarPedaco(form, opcao.dataset.tipoApagarUrl, corpo);
+        if (!resposta.ok) {
+            ajudantes.toast(resposta.dados.message || 'Não foi possível apagar o tipo.', true);
+            return;
+        }
+        opcao.remove();
+        filtrarTipos();
+        if (!tipoMarcado()) marcarTipo(listaTipos.querySelector('[data-tipo-opcao]:not([hidden]) [data-tipo-radio]'));
+        ajudantes.toast(resposta.dados.mensagem);
+    });
+}
+
+/**
+ * Toast e confirmação do pop-up, para as partes de fora do
+ * DOMContentLoaded (preenchido lá).
+ */
+const ajudantes = {
+    toast: () => {},
+    confirmar: async ({ texto }) => window.confirm(texto),
+};
+
+/**
+ * Envia só um pedaço do formulário (jogo/tipo novo) por fetch, com o token
+ * do formulário principal. Devolve { ok, status, dados }.
+ */
+async function enviarPedaco(form, url, corpo) {
+    corpo.append('_token', form.querySelector('input[name="_token"]')?.value ?? '');
+    try {
+        const resposta = await fetch(url, {
+            method: 'POST',
+            body: corpo,
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        });
+        const dados = await resposta.json().catch(() => ({}));
+        if (resposta.status === 419) {
+            dados.message = 'A sessão expirou. Recarregue a página e tente de novo.';
+        }
+        return { ok: resposta.ok, status: resposta.status, dados };
+    } catch (e) {
+        return { ok: false, status: 0, dados: { message: 'Sem conexão com o servidor. Tente de novo.' } };
+    }
+}
+
+/**
+ * Erros de um pedaço (jogo/tipo novo): embaixo de cada [data-novo-campo].
+ */
+function mostrarErrosDoPedaco(painel, resposta) {
+    painel.querySelectorAll('[data-erro-js]').forEach((el) => el.remove());
+    painel.querySelectorAll('.campo--invalido').forEach((el) => el.classList.remove('campo--invalido'));
+
+    const erros = resposta.status === 422 && resposta.dados.errors ? resposta.dados.errors : null;
+    const lista = erros ? Object.entries(erros) : [['', [resposta.dados.message || 'Não foi possível salvar. Tente de novo.']]];
+    let primeiro = null;
+
+    lista.forEach(([chave, mensagens]) => {
+        const base = chave.split('.')[0];
+        const lugar = painel.querySelector(`[data-novo-campo="${base}"]`) ?? painel.querySelector('[data-novo-campo]');
+        if (!lugar || lugar.querySelector('[data-erro-js]')) return;
+        lugar.classList.add('campo--invalido');
+        const erro = document.createElement('span');
+        erro.className = 'campo__erro';
+        erro.dataset.erroJs = '';
+        erro.textContent = mensagens[0];
+        lugar.append(erro);
+        primeiro ??= lugar;
+    });
+
+    primeiro?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+/**
+ * Abre/fecha um painel de cadastro rápido, com o botão que o abre.
+ */
+function alternarPainel(painel, botao, abrir) {
+    painel.hidden = !abrir;
+    botao?.setAttribute('aria-expanded', String(abrir));
+    if (abrir) {
+        painel.querySelectorAll('[data-erro-js]').forEach((el) => el.remove());
+        painel.querySelectorAll('.campo--invalido').forEach((el) => el.classList.remove('campo--invalido'));
+        painel.querySelector('input[type="text"]')?.focus();
+    } else {
+        botao?.focus();
+    }
+}
+
+/**
+ * "Novo jogo": cadastra o jogo (mesmo cadastro de Configurações > Estoque),
+ * põe no select já escolhido e na lista "Vale para" do "Novo tipo".
+ */
+function iniciarNovoJogo(form, select, aoCadastrar) {
+    const painel = form.querySelector('[data-novo-jogo]');
+    const abrir = form.querySelector('[data-novo-jogo-abrir]');
+    if (!painel || !select) return;
+    const nome = painel.querySelector('[data-novo-jogo-nome]');
+    const salvar = painel.querySelector('[data-novo-jogo-salvar]');
+
+    const enviar = async () => {
+        if (salvar.disabled) return;
+        salvar.disabled = true;
+        const corpo = new FormData();
+        corpo.append('nome', nome.value);
+        const resposta = await enviarPedaco(form, painel.dataset.url, corpo);
+        salvar.disabled = false;
+
+        if (!resposta.ok) {
+            mostrarErrosDoPedaco(painel, resposta);
+            return;
+        }
+
+        const { chave, nome: nomeJogo } = resposta.dados.jogo;
+        select.append(new Option(nomeJogo, chave, true, true));
+
+        // também pode ser escolhido no "Vale para" de um tipo novo
+        const jogosDoTipo = form.querySelector('[data-novo-tipo-jogos]');
+        if (jogosDoTipo) {
+            const opcao = document.createElement('label');
+            opcao.className = 'champ-segmento';
+            opcao.innerHTML = '<input type="checkbox" form="champ-sem-envio" data-novo-tipo-jogo><span></span>';
+            opcao.querySelector('input').value = chave;
+            opcao.querySelector('span').textContent = nomeJogo;
+            jogosDoTipo.append(opcao);
+        }
+
+        nome.value = '';
+        alternarPainel(painel, abrir, false);
+        select.focus();
+        aoCadastrar();
+        ajudantes.toast(resposta.dados.mensagem);
+    };
+
+    abrir?.addEventListener('click', () => alternarPainel(painel, abrir, painel.hidden));
+    painel.querySelector('[data-novo-jogo-fechar]')?.addEventListener('click', () => alternarPainel(painel, abrir, false));
+    salvar.addEventListener('click', enviar);
+    // Enter aqui cadastra o jogo, não envia o campeonato
+    nome.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            enviar();
+        } else if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            alternarPainel(painel, abrir, false);
+        }
+    });
+}
+
+/**
+ * "Novo tipo": nome, jogos em que vale (nenhum = todos), ícone e, se for
+ * oficial, os itens do checklist. O servidor devolve a opção pronta.
+ */
+function iniciarNovoTipo(form, select, aoCadastrar) {
+    const painel = form.querySelector('[data-novo-tipo]');
+    const abrir = form.querySelector('[data-novo-tipo-abrir]');
+    if (!painel) return;
+    const campo = (nome) => painel.querySelector(`[data-novo-tipo-campo="${nome}"]`);
+    const oficial = campo('oficial');
+    const requisitos = painel.querySelector('[data-novo-tipo-requisitos]');
+    const salvar = painel.querySelector('[data-novo-tipo-salvar]');
+
+    const fechar = () => alternarPainel(painel, abrir, false);
+
+    const abrirPainel = () => {
+        // começa valendo para o jogo escolhido agora
+        painel.querySelectorAll('[data-novo-tipo-jogo]').forEach((caixa) => {
+            caixa.checked = caixa.value === select?.value;
+        });
+        alternarPainel(painel, abrir, true);
+    };
+
+    const enviar = async () => {
+        if (salvar.disabled) return;
+        salvar.disabled = true;
+
+        const corpo = new FormData();
+        ['rotulo', 'resumo', 'estrutura'].forEach((nome) => corpo.append(nome, campo(nome).value));
+        corpo.append('oficial', oficial.checked ? '1' : '0');
+        corpo.append('icone', painel.querySelector('[data-novo-tipo-icone]:checked')?.value ?? '');
+        painel.querySelectorAll('[data-novo-tipo-jogo]:checked').forEach((caixa) => corpo.append('jogos[]', caixa.value));
+        if (oficial.checked) {
+            painel.querySelectorAll('[data-novo-tipo-requisito]:checked').forEach((caixa) => corpo.append('requisitos[]', caixa.value));
+        }
+
+        const resposta = await enviarPedaco(form, painel.dataset.url, corpo);
+        salvar.disabled = false;
+
+        if (!resposta.ok) {
+            mostrarErrosDoPedaco(painel, resposta);
+            return;
+        }
+
+        const modelo = document.createElement('template');
+        modelo.innerHTML = resposta.dados.html.trim();
+        const opcao = modelo.content.firstElementChild;
+
+        ['rotulo', 'resumo', 'estrutura'].forEach((nome) => { campo(nome).value = ''; });
+        oficial.checked = false;
+        requisitos.hidden = true;
+        fechar();
+        aoCadastrar(opcao);
+        opcao.querySelector('[data-tipo-radio]')?.focus();
+        ajudantes.toast(resposta.dados.mensagem);
+    };
+
+    abrir?.addEventListener('click', () => (painel.hidden ? abrirPainel() : fechar()));
+    painel.querySelectorAll('[data-novo-tipo-fechar]').forEach((botao) => botao.addEventListener('click', fechar));
+    oficial.addEventListener('change', () => { requisitos.hidden = !oficial.checked; });
+    salvar.addEventListener('click', enviar);
+    painel.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && event.target.matches('input[type="text"]')) {
+            event.preventDefault();
+            enviar();
+        } else if (event.key === 'Escape') {
+            // Esc fecha só o painel, não o pop-up inteiro
+            event.preventDefault();
+            event.stopPropagation();
+            fechar();
+        }
+    });
 }
 
 /**

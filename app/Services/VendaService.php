@@ -62,15 +62,8 @@ class VendaService
                 $valorCreditos = round(min($saldoAnterior, $total), 2);
 
                 if ($valorCreditos > 0) {
-                    $saldoNovo = round($saldoAnterior - $valorCreditos, 2);
-                    $cliente->update(['creditos' => $saldoNovo]);
-                    $cliente->historicoCreditos()->create([
-                        'tipo' => 'descontar',
-                        'valor' => $valorCreditos,
-                        'saldo_anterior' => $saldoAnterior,
-                        'saldo_novo' => $saldoNovo,
-                        'motivo' => "Venda #{$venda->id}",
-                    ]);
+                    // gasta primeiro os créditos que vencem antes
+                    $cliente->movimentarCreditos('descontar', $valorCreditos, "Venda #{$venda->id}");
                 }
             }
 
@@ -136,16 +129,8 @@ class VendaService
                 $cliente = Cliente::query()->whereKey($venda->cliente_id)->lockForUpdate()->first();
 
                 if ($cliente) {
-                    $saldoAnterior = (float) $cliente->creditos;
-                    $saldoNovo = round($saldoAnterior + $valorCreditos, 2);
-                    $cliente->update(['creditos' => $saldoNovo]);
-                    $cliente->historicoCreditos()->create([
-                        'tipo' => 'adicionar',
-                        'valor' => $valorCreditos,
-                        'saldo_anterior' => $saldoAnterior,
-                        'saldo_novo' => $saldoNovo,
-                        'motivo' => "Estorno da venda #{$venda->id}",
-                    ]);
+                    // o estorno entra como crédito novo, válido por 1 ano
+                    $cliente->movimentarCreditos('adicionar', $valorCreditos, "Estorno da venda #{$venda->id}");
                 }
             }
 

@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Cliente;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -25,6 +26,23 @@ class ClienteFactory extends Factory
             'observacoes' => fake()->boolean(30) ? fake()->sentence() : null,
             'creditos' => fake()->randomFloat(2, 0, 500),
         ];
+    }
+
+    /**
+     * O saldo de partida vira um lote de créditos válido por 1 ano, como
+     * qualquer crédito lançado pelo sistema (ver Cliente::movimentarCreditos).
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (Cliente $cliente) {
+            if ((float) $cliente->creditos > 0) {
+                $cliente->lotesCredito()->create([
+                    'valor' => $cliente->creditos,
+                    'restante' => $cliente->creditos,
+                    'expira_em' => today()->addMonths(Cliente::VALIDADE_CREDITOS_MESES),
+                ]);
+            }
+        });
     }
 
     /**

@@ -12,7 +12,9 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // $schedule->command('inspire')->hourly();
+        // créditos de clientes valem 1 ano (também roda no 1º acesso do dia,
+        // ver App\Http\Middleware\ExpirarCreditos)
+        $schedule->command('creditos:expirar')->dailyAt('00:10');
     }
 
     /**

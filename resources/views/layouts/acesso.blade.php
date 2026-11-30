@@ -14,8 +14,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>@yield('title') — {{ $nomeLoja }}</title>
 
-    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="32x32">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('images/favicon.svg') }}">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="16x16 32x32 48x48 64x64">
     <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css">
 
@@ -43,7 +42,7 @@
         <aside class="login__marca">
             <div class="login__marca-topo">
                 <span class="login__logo {{ $logoLoja ? 'login__logo--personalizada' : '' }}">
-                    <img src="{{ $logoLoja ?? asset('images/logo-navbar.svg') }}" alt="">
+                    <img src="{{ $logoLoja ?? asset('images/logo-simbolo.svg') }}" alt="">
                 </span>
                 <div>
                     <strong class="login__loja">{{ $nomeLoja }}</strong>

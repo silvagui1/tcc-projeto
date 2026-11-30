@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 /**
  * Jogo de cartas aceito no estoque (Pokémon, Magic...). Cadastrado em
@@ -43,6 +44,22 @@ class JogoCarta extends Model
     public static function chaves(): array
     {
         return array_keys(self::opcoes());
+    }
+
+    /**
+     * Cadastra um jogo com a chave tirada do nome ("Yu-Gi-Oh!" → "yugioh").
+     * Usado em Configurações > Estoque e no pop-up de criar campeonato.
+     */
+    public static function cadastrar(string $nome): self
+    {
+        $base = Str::limit(Str::slug($nome, ''), 36, '') ?: 'jogo';
+        $existentes = self::pluck('chave')->all();
+        $chave = $base;
+        for ($i = 2; in_array($chave, $existentes, true); $i++) {
+            $chave = $base.$i;
+        }
+
+        return self::create(['chave' => $chave, 'nome' => $nome]);
     }
 
     public static function nomeDe(?string $chave): string

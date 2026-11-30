@@ -78,7 +78,13 @@ Route::prefix('campeonatos')->name('campeonatos.')->group(function () {
     Route::get('/criar', [CampeonatoController::class, 'create'])->name('criar');
     Route::get('/banner.svg', [CampeonatoController::class, 'banner'])->name('banner');
     Route::post('/', [CampeonatoController::class, 'store'])->name('store');
-    Route::get('/{campeonato}', [CampeonatoController::class, 'show'])->name('show');
+
+    // jogo e tipo que ainda não estão na lista, cadastrados no pop-up de criar/editar
+    Route::post('/jogos', [CampeonatoController::class, 'salvarJogo'])->name('jogos.store');
+    Route::post('/tipos', [CampeonatoController::class, 'salvarTipo'])->name('tipos.store');
+    Route::delete('/tipos/{tipoCampeonato}', [CampeonatoController::class, 'apagarTipo'])->name('tipos.apagar');
+
+    Route::get('/{campeonato}',[CampeonatoController::class, 'show'])->name('show');
     Route::delete('/{campeonato}', [CampeonatoController::class, 'destroy'])->name('apagar');
     Route::get('/{campeonato}/editar', [CampeonatoController::class, 'edit'])->name('editar');
     Route::put('/{campeonato}/editar', [CampeonatoController::class, 'update'])->name('update');

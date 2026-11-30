@@ -1,4 +1,4 @@
-# Sistema interno da loja (ArtPlay)
+# Sistema interno da loja (PopStop)
 
 Sistema de gestão para uso da equipe da loja: vendas, aluguel de mesas,
 estoque (produtos e cartas avulsas), clientes e créditos, campeonatos e
@@ -60,34 +60,14 @@ Como funciona:
 - evidências em `e2e/resultados/` (um `video.webm` por teste) e relatório em
   `e2e/relatorio/index.html`.
 
-## Publicar no InfinityFree
+## Primeiro acesso e atualizações
 
-A hospedagem não tem terminal, composer nem link simbólico. Por isso:
-
-1. No computador, gere o pacote:
-
-   ```bash
-   npm run build
-   php artisan loja:pacote-infinityfree
-   ```
-
-   O comando pergunta o endereço do site e os dados do MySQL (painel do
-   InfinityFree > MySQL Databases) e monta `dist/infinityfree/htdocs/` com:
-   - o conteúdo de `public/` na raiz;
-   - o restante do sistema em `htdocs/sistema/` (bloqueado para o navegador),
-     com `vendor/` sem pacotes de desenvolvimento e um `.env` de produção com
-     chave nova;
-   - `htdocs/storage/` como pasta real dos uploads.
-
-2. Envie o conteúdo de `dist/infinityfree/htdocs/` para a pasta `htdocs` da
-   hospedagem por FTP.
-
-3. Abra o site. A tela **Instalação do sistema** pede o código de instalação
-   (mostrado pelo comando e salvo em `dist/infinityfree/LEIA-ME.txt`), cria as
-   tabelas e a conta do administrador. Depois disso ela fecha de vez.
+Sem nenhum administrador, o site abre a tela **Instalação do sistema**: ela
+cria as tabelas e a conta do administrador e depois fecha de vez. Se
+`CODIGO_INSTALACAO` estiver preenchido no `.env`, a tela pede esse código.
 
 Nome, usuário e senha de cada pessoa são trocados em **Configurações > Sua
-conta**. Ao publicar uma versão nova com mudanças no banco, use
-**Configurações > Dados > Atualizar banco**.
+conta**. Ao publicar uma versão nova com mudanças no banco, rode
+`php artisan migrate` ou use **Configurações > Dados > Atualizar banco**.
 
-> `dist/` e `.env` estão no `.gitignore`: eles têm a senha do banco.
+> O `.env` está no `.gitignore`: ele tem a senha do banco.

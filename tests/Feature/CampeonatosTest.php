@@ -464,4 +464,95 @@ class CampeonatosTest extends TestCase
             ->assertJsonFragment(['message' => '“One Piece” tem 1 campeonato cadastrado e não pode ser excluído.']);
         $this->assertNotNull($onepiece->fresh());
     }
+
+    public function test_cadastra_jogo_novo_pelo_pop_up(): void
+    {
+        $this->get('/campeonatos/criar', self::FRAGMENTO)->assertOk()
+            ->assertSee('Novo jogo')->assertSee('Novo tipo');
+
+        $this->postJson('/campeonatos/jogos', ['nome' => '  Yu-Gi-Oh!  '])->assertOk()
+            ->assertJsonPath('jogo.nome', 'Yu-Gi-Oh!')
+            ->assertJsonPath('jogo.chave', 'yugioh');
+        $this->postJson('/campeonatos/jogos', ['nome' => 'Yu-Gi-Oh!'])->assertStatus(422)->assertJsonValidationErrors('nome');
+        $this->postJson('/campeonatos/jogos', ['nome' => ''])->assertStatus(422)->assertJsonValidationErrors('nome');
+
+        // o jogo novo já vale no campeonato (e no estoque)
+        $this->assertContains('yugioh', JogoCarta::chaves());
+        $this->postJson('/campeonatos', $this->dadosForm(['jogo' => 'yugioh', 'tipo' => 'liga', 'nome' => 'Liga Yu-Gi-Oh!']))->assertOk();
+        $this->assertDatabaseHas('campeonatos', ['nome' => 'Liga Yu-Gi-Oh!', 'jogo' => 'yugioh']);
+    }
+
+    public function test_tipo_novo_so_para_alguns_jogos(): void
+    {
+        $resposta = $this->postJson('/campeonatos/tipos', [
+            'rotulo' => 'Commander Night', 'icone' => 'bi-people', 'jogos' => ['magic'],
+            'resumo' => 'Commander casual, 4 por mesa',
+        ])->assertOk();
+        $chave = $resposta->json('chave');
+        $this->assertStringContainsString('Commander Night', $resposta->json('html'));
+        $this->assertStringContainsString('data-jogos="magic"', $resposta->json('html'));
+
+        $this->postJson('/campeonatos/tipos', ['rotulo' => 'Commander Night', 'icone' => 'bi-people'])
+            ->assertStatus(422)->assertJsonValidationErrors('rotulo');
+        // oficial precisa de checklist
+        $this->postJson('/campeonatos/tipos', ['rotulo' => 'Regional', 'icone' => 'bi-trophy', 'oficial' => '1'])
+            ->assertStatus(422)->assertJsonValidationErrors('requisitos');
+
+        // só vale para Magic
+        $this->postJson('/campeonatos', $this->dadosForm(['tipo' => $chave, 'jogo' => 'pokemon']))
+            ->assertStatus(422)->assertJsonValidationErrors('tipo');
+        $this->postJson('/campeonatos', $this->dadosForm(['tipo' => $chave, 'jogo' => 'magic', 'codigo_sancao' => 'X']))->assertOk();
+
+        $campeonato = Campeonato::where('nome', 'Copa Teste')->firstOrFail();
+        $this->assertSame($chave, $campeonato->tipo);
+        $this->assertFalse($campeonato->oficial());
+        $this->assertNull($campeonato->codigo_sancao);
+        $this->assertSame([], $campeonato->checklist());
+        $this->assertSame('Commander Night', $campeonato->load('participantes', 'premios.cliente')->dadosTela()['tipoRotulo']);
+
+        // aparece no filtro e no formulário; o banner usa o nome do tipo
+        $this->get('/campeonatos')->assertSee('Commander Night');
+        $this->get("/campeonatos/banner.svg?jogo=magic&tipo={$chave}")->assertOk()->assertSee('Commander Night');
+
+        // em uso: não apaga
+        $tipo = \App\Models\TipoCampeonato::where('chave', $chave)->firstOrFail();
+        $this->deleteJson("/campeonatos/tipos/{$tipo->id}")->assertStatus(422);
+        $campeonato->delete();
+        $this->deleteJson("/campeonatos/tipos/{$tipo->id}")->assertOk();
+        $this->assertDatabaseMissing('tipos_campeonato', ['chave' => $chave]);
+
+        // os do sistema nunca saem
+        $liga = \App\Models\TipoCampeonato::where('chave', 'liga')->firstOrFail();
+        $this->deleteJson("/campeonatos/tipos/{$liga->id}")->assertStatus(422);
+    }
+
+    public function test_tipo_novo_oficial_tem_o_checklist_escolhido(): void
+    {
+        $chave = $this->postJson('/campeonatos/tipos', [
+            'rotulo' => 'Treasure Cup', 'icone' => 'bi-gem', 'oficial' => '1',
+            'requisitos' => ['resultados', 'sancao'], 'jogos' => ['onepiece'],
+        ])->assertOk()->json('chave');
+
+        $this->postJson('/campeonatos', $this->dadosForm(['tipo' => $chave, 'jogo' => 'onepiece', 'codigo_sancao' => 'OP-1']))->assertOk();
+        $campeonato = Campeonato::where('nome', 'Copa Teste')->firstOrFail();
+
+        $this->assertTrue($campeonato->oficial());
+        $this->assertSame('OP-1', $campeonato->codigo_sancao);
+        // na ordem do catálogo, não na ordem enviada
+        $this->assertSame(['sancao', 'resultados'], array_column($campeonato->checklist(), 'chave'));
+        $this->assertSame(['Evento sancionado (pedido aprovado pela organização oficial)'], $campeonato->pendenciasAntesDeFinalizar());
+    }
+
+    public function test_excluir_jogo_leva_os_tipos_que_eram_so_dele(): void
+    {
+        $this->postJson('/campeonatos/jogos', ['nome' => 'Lorcana'])->assertOk();
+        $this->postJson('/campeonatos/tipos', ['rotulo' => 'Liga Lorcana', 'icone' => 'bi-star', 'jogos' => ['lorcana']])->assertOk();
+        $this->postJson('/campeonatos/tipos', ['rotulo' => 'Draft misto', 'icone' => 'bi-star', 'jogos' => ['lorcana', 'magic']])->assertOk();
+
+        $lorcana = JogoCarta::where('chave', 'lorcana')->firstOrFail();
+        $this->deleteJson("/config/jogos-carta/{$lorcana->id}")->assertOk();
+
+        $this->assertDatabaseMissing('tipos_campeonato', ['rotulo' => 'Liga Lorcana']);
+        $this->assertSame(['magic'], \App\Models\TipoCampeonato::where('rotulo', 'Draft misto')->value('jogos'));
+    }
 }

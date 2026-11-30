@@ -59,6 +59,7 @@ class Kernel extends HttpKernel
         'signed' => \App\Http\Middleware\ValidateSignature::class,
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'usuario.ativo' => \App\Http\Middleware\UsuarioAtivo::class,
+        'creditos.expirar' => \App\Http\Middleware\ExpirarCreditos::class,
         'senha.trocada' => \App\Http\Middleware\SenhaTrocada::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
     ];

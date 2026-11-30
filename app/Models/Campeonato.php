@@ -15,45 +15,18 @@ class Campeonato extends Model
     use TemImagemDeEstoque;
 
     /**
-     * Tipos de campeonato, do mais casual ao mais burocrático. Segue a escada
-     * do Play! Pokémon (liga da loja → League Challenge → League Cup) e o
-     * equivalente do Magic (Friday Night Magic → Store Championship → RCQ).
-     * Os oficiais precisam de sanção, ID de jogador e envio de resultados.
+     * Tipos de campeonato, do mais casual ao mais burocrático: os quatro do
+     * sistema (Liga semanal → Challenge → Cup, e Pré-lançamento, seguindo a
+     * escada do Play! Pokémon e do Magic) e os que a loja cadastrar, que
+     * podem valer só para alguns jogos. Ficam na tabela tipos_campeonato
+     * (ver TipoCampeonato). Os oficiais têm o checklist abaixo.
+     *
+     * @return array<string, array<string, mixed>> chave => dados do tipo
      */
-    public const TIPOS = [
-        'liga' => [
-            'rotulo' => 'Liga semanal',
-            'icone' => 'bi-cup-hot',
-            'oficial' => false,
-            'resumo' => 'Casual, sem sanção — a liguinha da loja.',
-            'exemplos' => 'Liga Pokémon, Friday Night Magic',
-            'estrutura' => 'Formato combinado na loja',
-        ],
-        'challenge' => [
-            'rotulo' => 'Challenge',
-            'icone' => 'bi-flag',
-            'oficial' => true,
-            'resumo' => 'Oficial de entrada: precisa de sanção e Player ID.',
-            'exemplos' => 'League Challenge, Store Championship',
-            'estrutura' => 'Suíço, melhor de 1, sem top cut',
-        ],
-        'cup' => [
-            'rotulo' => 'Cup',
-            'icone' => 'bi-trophy',
-            'oficial' => true,
-            'resumo' => 'Oficial maior: sanção antecipada, listas de deck e top cut.',
-            'exemplos' => 'League Cup, RCQ',
-            'estrutura' => 'Suíço melhor de 1 + top cut melhor de 3, por divisão',
-        ],
-        'prerelease' => [
-            'rotulo' => 'Pré-lançamento',
-            'icone' => 'bi-box-seam',
-            'oficial' => true,
-            'resumo' => 'Selado, com os kits da coleção nova.',
-            'exemplos' => 'Pré-release Pokémon e Magic',
-            'estrutura' => 'Selado: cada jogador monta o deck com o kit',
-        ],
-    ];
+    public static function tipos(): array
+    {
+        return TipoCampeonato::todos();
+    }
 
     /**
      * Itens da burocracia dos eventos oficiais (checklist no detalhe).
@@ -66,17 +39,6 @@ class Campeonato extends Model
         'kits' => 'Kits de pré-lançamento separados para cada inscrito',
         'software' => 'Torneio montado no software oficial (TOM / EventLink)',
         'resultados' => 'Resultados enviados depois do evento',
-    ];
-
-    /**
-     * Quais itens do checklist valem para cada tipo, na ordem em que
-     * acontecem. "resultados" é feito depois do evento.
-     */
-    private const REQUISITOS_POR_TIPO = [
-        'liga' => [],
-        'challenge' => ['sancao', 'player_id', 'listas', 'software', 'resultados'],
-        'cup' => ['sancao', 'player_id', 'listas', 'divisoes', 'software', 'resultados'],
-        'prerelease' => ['sancao', 'player_id', 'kits', 'software', 'resultados'],
     ];
 
     /**
@@ -161,12 +123,12 @@ class Campeonato extends Model
      */
     public static function opcoesTipo(): array
     {
-        return array_map(fn (array $tipo) => $tipo['rotulo'], self::TIPOS);
+        return array_map(fn (array $tipo) => $tipo['rotulo'], self::tipos());
     }
 
     public function oficial(): bool
     {
-        return self::TIPOS[$this->tipo]['oficial'] ?? false;
+        return self::tipos()[$this->tipo]['oficial'] ?? false;
     }
 
     /**
@@ -182,15 +144,20 @@ class Campeonato extends Model
             'chave' => $chave,
             'rotulo' => self::REQUISITOS[$chave],
             'feito' => in_array($chave, $feitos, true),
-        ], self::REQUISITOS_POR_TIPO[$this->tipo] ?? []);
+        ], self::requisitosDoTipo((string) $this->tipo));
     }
 
     /**
+     * Itens do checklist do tipo, na ordem em que acontecem ("resultados" é
+     * feito depois do evento). Tipo casual não tem checklist.
+     *
      * @return array<int, string>
      */
     public static function requisitosDoTipo(string $tipo): array
     {
-        return self::REQUISITOS_POR_TIPO[$tipo] ?? [];
+        $info = self::tipos()[$tipo] ?? null;
+
+        return ($info['oficial'] ?? false) ? $info['requisitos'] : [];
     }
 
     /**
@@ -240,7 +207,13 @@ class Campeonato extends Model
             ?? self::CORES_BANNER_RESERVA[crc32($jogo) % count(self::CORES_BANNER_RESERVA)];
 
         $nomeJogo = e(mb_strtoupper(JogoCarta::nomeDe($jogo) ?: 'Campeonato'));
-        $tipo = e(self::TIPOS[$tipoChave]['rotulo'] ?? 'Campeonato');
+        $infoTipo = self::tipos()[$tipoChave] ?? null;
+        $tipo = e($infoTipo['rotulo'] ?? 'Campeonato');
+        // tipo cadastrado pela loja: o desenho é o do padrão mais parecido
+        // (oficial = troféu, casual = leque de cartas)
+        if ($infoTipo && ! $infoTipo['padrao']) {
+            $tipoChave = $infoTipo['oficial'] ? 'cup' : 'liga';
+        }
 
         $cartas = function (array $angulos, float $opacidade) use ($fundoClaro, $destaque): string {
             $svg = '';
@@ -430,7 +403,9 @@ class Campeonato extends Model
      */
     public function dadosTela(): array
     {
-        $tipo = self::TIPOS[$this->tipo] ?? self::TIPOS['liga'];
+        $tipos = self::tipos();
+        $tipo = $tipos[$this->tipo] ?? $tipos['liga']
+            ?? ['rotulo' => 'Campeonato', 'icone' => 'bi-trophy', 'estrutura' => '', 'oficial' => false];
         $pagos = $this->participantes->filter(fn (Cliente $cliente) => $cliente->pivot->venda_id !== null);
         $premios = $this->premiacaoPlanejada();
 

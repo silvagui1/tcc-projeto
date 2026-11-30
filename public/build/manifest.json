@@ -280,17 +280,17 @@
     "src": "node_modules/@fontsource/inter/files/inter-vietnamese-800-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-b703be2f.css",
+    "file": "assets/app-455c6f8c.css",
     "isEntry": true,
     "src": "resources/css/app.css"
   },
   "resources/css/campeonatos.css": {
-    "file": "assets/campeonatos-7c420f6e.css",
+    "file": "assets/campeonatos-59315e50.css",
     "isEntry": true,
     "src": "resources/css/campeonatos.css"
   },
   "resources/css/clientes.css": {
-    "file": "assets/clientes-7622e298.css",
+    "file": "assets/clientes-bf259ebe.css",
     "isEntry": true,
     "src": "resources/css/clientes.css"
   },
@@ -300,7 +300,7 @@
     "src": "resources/css/configuracoes.css"
   },
   "resources/css/estoque.css": {
-    "file": "assets/estoque-d4e0bf73.css",
+    "file": "assets/estoque-083f4cb4.css",
     "isEntry": true,
     "src": "resources/css/estoque.css"
   },
@@ -315,7 +315,7 @@
     "src": "resources/css/vendas.css"
   },
   "resources/js/app.js": {
-    "file": "assets/app-868073e6.js",
+    "file": "assets/app-79b1f551.js",
     "isEntry": true,
     "src": "resources/js/app.js"
   },

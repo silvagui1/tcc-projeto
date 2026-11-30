@@ -9,10 +9,12 @@
     $editando = $campeonato !== null;
     $modelo = $modelo ?? null;
     $base = $campeonato ?? $modelo;
+    $tipos = \App\Models\Campeonato::tipos();
     $tipoAtual = $base['tipo'] ?? 'liga';
-    $jogoAtual = $base['jogo'] ?? array_key_first(\App\Models\JogoCarta::opcoes());
+    $tipoAtual = isset($tipos[$tipoAtual]) ? $tipoAtual : array_key_first($tipos);
+    $jogos = \App\Models\JogoCarta::opcoes();
+    $jogoAtual = $base['jogo'] ?? array_key_first($jogos);
     $dinheiro = fn ($valor) => $valor > 0 ? number_format($valor, 2, ',', '.') : '';
-    $tipos = \App\Models\Campeonato::TIPOS;
     $temExtras = ($base['premioExtra'] ?? '') !== '' || ($base['descricao'] ?? '') !== '' || ($base['imagemPreview'] ?? '') !== '';
 @endphp
 
@@ -52,22 +54,27 @@
             <div class="champ-modal__colunas">
                 <div class="champ-modal__coluna">
 
-                    {{-- 1. Tipo: define a burocracia (oficial ou liguinha) --}}
+                    {{-- 1. Tipo: define a burocracia (oficial ou liguinha). Os
+                         tipos só de alguns jogos aparecem quando um deles está
+                         escolhido em "Jogo" (ver campeonatos.js). --}}
                     <fieldset class="champ-secao">
                         <legend class="champ-secao__titulo">Tipo de campeonato</legend>
-                        <div class="champ-tipos" data-campo-nome="tipo">
+                        <div class="champ-tipos" data-campo-nome="tipo" data-tipos-lista>
                             @foreach ($tipos as $chave => $infoTipo)
-                                <label class="champ-segmento champ-segmento--tipo">
-                                    <input type="radio" name="tipo" value="{{ $chave }}" @checked($tipoAtual === $chave) data-tipo-radio
-                                           data-oficial="{{ $infoTipo['oficial'] ? '1' : '' }}"
-                                           data-descricao="{{ $infoTipo['resumo'] }} Ex.: {{ $infoTipo['exemplos'] }}.">
-                                    <span><i class="bi {{ $infoTipo['icone'] }}" aria-hidden="true"></i>{{ $infoTipo['rotulo'] }}</span>
-                                </label>
+                                @include('pages.campeonatos.partials.tipo-opcao', ['marcado' => $tipoAtual === $chave])
                             @endforeach
+                            <button type="button" class="champ-tipos__novo" data-novo-tipo-abrir aria-expanded="false" aria-controls="champ-novo-tipo">
+                                <i class="bi bi-plus-lg" aria-hidden="true"></i>Novo tipo
+                            </button>
                         </div>
-                        <p class="champ-tipo-descricao" data-tipo-descricao aria-live="polite">
-                            {{ $tipos[$tipoAtual]['resumo'] }} Ex.: {{ $tipos[$tipoAtual]['exemplos'] }}.
+                        <p class="champ-tipo-descricao" aria-live="polite">
+                            <span data-tipo-descricao>{{ \App\Models\TipoCampeonato::descricao($tipos[$tipoAtual]) }}</span>
+                            <button type="button" class="champ-link-botao champ-link-botao--perigo" data-tipo-apagar hidden>
+                                <i class="bi bi-trash3" aria-hidden="true"></i>Apagar este tipo
+                            </button>
                         </p>
+
+                        @include('pages.campeonatos.partials.novo-tipo')
 
                         {{-- só para os oficiais --}}
                         <div class="champ-oficial" data-oficial-bloco @unless ($tipos[$tipoAtual]['oficial']) hidden @endunless>
@@ -95,10 +102,16 @@
 
                         <div class="champ-form__linha">
                             <div class="campo">
-                                <label for="campeonato-jogo">Jogo</label>
-                                {{-- jogos cadastrados em Configurações > Estoque --}}
+                                <span class="champ-campo__rotulo">
+                                    <label for="campeonato-jogo">Jogo</label>
+                                    <button type="button" class="champ-link-botao" data-novo-jogo-abrir aria-expanded="false" aria-controls="champ-novo-jogo">
+                                        <i class="bi bi-plus-lg" aria-hidden="true"></i>Novo jogo
+                                    </button>
+                                </span>
+                                {{-- os mesmos jogos de Configurações > Estoque; um jogo
+                                     novo cadastrado aqui também vale no estoque --}}
                                 <select id="campeonato-jogo" name="jogo" required data-jogo-select>
-                                    @foreach (\App\Models\JogoCarta::opcoes() as $jogo => $nomeJogo)
+                                    @foreach ($jogos as $jogo => $nomeJogo)
                                         <option value="{{ $jogo }}" @selected($jogoAtual === $jogo)>{{ $nomeJogo }}</option>
                                     @endforeach
                                 </select>
@@ -114,6 +127,26 @@
                                     <option value="{{ $formato }}"></option>
                                 @endforeach
                             </datalist>
+                        </div>
+
+                        {{-- jogo que ainda não está na lista. Os campos daqui são
+                             ligados a um formulário que não existe (form=...),
+                             então não vão junto com o campeonato: o campeonatos.js
+                             envia só este pedaço --}}
+                        <div class="champ-novo champ-novo--jogo" id="champ-novo-jogo" data-novo-jogo
+                             data-url="{{ route('campeonatos.jogos.store') }}" hidden>
+                            <div class="campo" data-novo-campo="nome">
+                                <label for="champ-novo-jogo-nome">Nome do jogo novo</label>
+                                <div class="champ-novo__linha">
+                                    <input id="champ-novo-jogo-nome" type="text" maxlength="60" form="champ-sem-envio"
+                                           placeholder="Ex.: Yu-Gi-Oh!, Lorcana, Digimon" data-novo-jogo-nome>
+                                    <button type="button" class="botao botao--principal botao--pequeno" data-novo-jogo-salvar>
+                                        <i class="bi bi-check-lg" aria-hidden="true"></i>Adicionar
+                                    </button>
+                                    <button type="button" class="botao botao--fantasma botao--pequeno" data-novo-jogo-fechar>Cancelar</button>
+                                </div>
+                                <p class="campo__dica">O jogo também passa a aparecer no estoque de cartas.</p>
+                            </div>
                         </div>
 
                         <div class="champ-form__linha">

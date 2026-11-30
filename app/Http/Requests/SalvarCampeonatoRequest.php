@@ -6,6 +6,8 @@ use App\Http\Requests\Concerns\TrataImagemDoEstoque;
 use App\Models\Campeonato;
 use App\Models\Cliente;
 use App\Models\JogoCarta;
+use App\Models\TipoCampeonato;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -58,7 +60,13 @@ class SalvarCampeonatoRequest extends FormRequest
     {
         return [
             'nome' => ['required', 'string', 'max:255'],
-            'tipo' => ['required', Rule::in(array_keys(Campeonato::TIPOS))],
+            'tipo' => ['required', Rule::in(array_keys(Campeonato::tipos())), function (string $atributo, mixed $valor, Closure $falhar) {
+                // tipo cadastrado só para alguns jogos (ex.: "Commander Night" só no Magic)
+                $jogo = (string) $this->input('jogo');
+                if ($jogo !== '' && isset(Campeonato::tipos()[$valor]) && ! TipoCampeonato::valeParaJogo((string) $valor, $jogo)) {
+                    $falhar('Esse tipo não vale para o jogo escolhido.');
+                }
+            }],
             'jogo' => ['required', Rule::in(JogoCarta::chaves())],
             'deck' => ['required', 'string', 'max:255'],
             'data' => ['required', 'date'],
@@ -143,7 +151,7 @@ class SalvarCampeonatoRequest extends FormRequest
         }
 
         // código de sanção só existe em evento oficial
-        if (! (Campeonato::TIPOS[$dados['tipo']]['oficial'] ?? false)) {
+        if (! (Campeonato::tipos()[$dados['tipo']]['oficial'] ?? false)) {
             $dados['codigo_sancao'] = null;
         }
 

@@ -43,7 +43,7 @@ class Configuracoes
 
     public const PADROES = [
         // Loja
-        'loja.nome' => 'ArtPlay',
+        'loja.nome' => 'PopStop',
         'loja.cnpj' => null,
         'loja.telefone' => null,
         'loja.whatsapp' => null,

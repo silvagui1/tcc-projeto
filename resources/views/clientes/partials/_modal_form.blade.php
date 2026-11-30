@@ -150,6 +150,7 @@
                     <h3 class="perfil__titulo">Créditos</h3>
                     <p class="perfil__rotulo">saldo atual</p>
                     <p class="perfil__saldo" data-creditos-exibicao>R$ 0,00</p>
+                    <p class="creditos__vencimento" data-creditos-vencimento hidden></p>
 
                     <div class="creditos__ajuste">
                         <div class="creditos__operacao" role="radiogroup" aria-label="Tipo de operação" data-operacao-grupo>

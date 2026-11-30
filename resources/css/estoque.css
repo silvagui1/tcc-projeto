@@ -1522,3 +1522,76 @@
 .estoque-historico__venda:hover {
     text-decoration: underline;
 }
+
+/* ==========================================================================
+   Estoque no tablet (768px a 991px)
+
+   A área já fica mais larga (.app-content--wide no app.css). Aqui o conteúdo
+   passa a ocupar essa largura: resumo numa fileira, abas + busca lado a lado,
+   3 produtos/cartas por fileira e o detalhe em duas colunas. Os filtros
+   continuam em cima da lista (não há espaço para a coluna lateral do desktop).
+   ========================================================================== */
+
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .estoque-resumo {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr;
+        gap: 16px;
+    }
+
+    .estoque-resumo .stat-grid {
+        display: contents;
+    }
+
+    .estoque-toolbar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 16px;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+    .estoque-toolbar > * {
+        margin-bottom: 0;
+    }
+
+    .product-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .card-list {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 20px;
+    }
+
+    .card-list > article {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    .card-list > article h3 {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .card-list > article .trading-card {
+        flex: 1;
+    }
+
+    /* filtros e mensagens ocupam a linha inteira */
+    .card-list > p,
+    .card-list > .estoque-vazio,
+    .card-list > .cartas-filtros {
+        grid-column: 1 / -1;
+    }
+
+    .card-detail {
+        display: grid;
+        grid-template-columns: 320px minmax(0, 1fr);
+        gap: 32px;
+        align-items: start;
+    }
+}

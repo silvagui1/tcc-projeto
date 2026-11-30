@@ -72,6 +72,7 @@
                 </div>
                 <p class="perfil__rotulo">saldo atual</p>
                 <p class="perfil__saldo" data-detalhes-saldo>R$ 0,00</p>
+                <p class="creditos__vencimento" data-detalhes-vencimento hidden></p>
 
                 <h4 class="perfil__subtitulo">Últimas movimentações</h4>
                 <ul class="creditos__historico-lista" data-detalhes-historico></ul>

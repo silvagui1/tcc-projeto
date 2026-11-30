@@ -38,7 +38,7 @@ class RouteServiceProvider extends ServiceProvider
             // todo o sistema exige login — rota nova em web.php já nasce
             // protegida, sem precisar lembrar de colocar o middleware.
             // auth.session: trocar a senha derruba as sessões dos outros aparelhos
-            Route::middleware(['web', 'auth', 'auth.session', 'usuario.ativo', 'senha.trocada'])
+            Route::middleware(['web', 'auth', 'auth.session', 'usuario.ativo', 'senha.trocada', 'creditos.expirar'])
                 ->group(base_path('routes/web.php'));
         });
     }

@@ -17,8 +17,8 @@
         </a>
     </nav>
 
-    {{-- Logo (images/logo-navbar.svg, versão de logofinal.svg com fundo transparente e traços brancos, preparada para
-         o fundo escuro da navbar). Clicar na logo leva para a página inicial. --}}
+    {{-- Logo PopStop (images/logo-navbar.svg, versão de logo-popstop.svg com fundo transparente e traços brancos,
+         preparada para o fundo escuro da navbar). Clicar na logo leva para a página inicial. --}}
     {{-- Logo enviada em Configurações > Loja substitui a padrão. --}}
     @php $logoLoja = \App\Services\Configuracoes::logoUrl(); @endphp
     <a href="{{ route('home') }}" class="topbar__logo {{ $logoLoja ? 'topbar__logo--personalizada' : '' }}" title="Página inicial">

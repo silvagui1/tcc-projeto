@@ -16,11 +16,11 @@
         'whatsappDdi' => \App\Services\Configuracoes::valor('clientes.whatsapp_ddi'),
     ]) !!}</script>
 
-    {{-- Favicons: favicon.ico (logo sobre fundo azul-marinho) é a reserva para Safari e navegadores antigos;
-         favicon.svg é a logo da navbar com fundo transparente, que troca de cor conforme o tema claro/escuro;
-         apple-touch-icon.png (180x180, fundo sólido) é o ícone usado ao salvar o site na tela inicial do celular. --}}
-    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="32x32">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('images/favicon.svg') }}">
+    {{-- Favicons: símbolo da logo PopStop (sem os textos) em branco sobre quadrado azul-marinho, que aparece bem
+         em abas claras e escuras. Os traços originais são finos demais para 16px, então cada tamanho foi desenhado
+         com o traço engrossado na medida certa: favicon.ico traz 16, 32, 48 e 64px (o navegador escolhe), e
+         apple-touch-icon.png (180x180) é o ícone usado ao salvar o site na tela inicial do celular. --}}
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="16x16 32x32 48x48 64x64">
     <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 
     {{-- Fonte Inter: vem do @fontsource importado no app.css (sem chamadas externas). --}}

@@ -59,21 +59,21 @@ class ConfiguracoesTest extends TestCase
     public function test_salvar_dados_da_loja_normaliza_e_valida(): void
     {
         $this->putJson('/config/loja', [
-            'nome' => '  Art Play  ',
+            'nome' => '  Pop Stop  ',
             'cnpj' => '12.345.678/0001-90',
             'telefone' => '(11) 3333-4444',
             'endereco' => 'Rua A, 10',
             'horario' => $this->horario([0 => ['aberto' => '0', 'abre' => '10:00', 'fecha' => '18:00']]),
         ])->assertOk();
 
-        $this->assertSame('Art Play', Configuracoes::valor('loja.nome'));
+        $this->assertSame('Pop Stop', Configuracoes::valor('loja.nome'));
         $this->assertSame('12345678000190', Configuracoes::valor('loja.cnpj'));
         $this->assertFalse(Configuracoes::valor('loja.horario')[0]['aberto']);
         $this->assertNull(Configuracoes::faixaDoDia(0));
         $this->assertSame([600, 1320], Configuracoes::faixaDoDia(1));
 
         // nome aparece no título das páginas
-        $this->get('/inicio')->assertSee('Início — Art Play', false);
+        $this->get('/inicio')->assertSee('Início — Pop Stop', false);
 
         $this->putJson('/config/loja', ['nome' => '', 'cnpj' => '123', 'horario' => $this->horario([3 => ['aberto' => '1', 'abre' => '10:00', 'fecha' => '10:00']])])
             ->assertStatus(422)
@@ -311,19 +311,42 @@ class ConfiguracoesTest extends TestCase
             ->assertJsonPath('itens.0.descricao', 'Categoria criada: Dados');
     }
 
-    public function test_exportacoes_csv(): void
+    public function test_exportacoes_xlsx(): void
     {
         $produto = $this->produto(4, 12.5);
         $this->postJson('/vendas', ['itens' => [['tipo' => 'produto', 'id' => $produto->id, 'quantidade' => 2]], 'forma_pagamento' => 'pix'])->assertCreated();
 
         $vendas = $this->get('/config/exportar/vendas?periodo=mes')->assertOk();
-        $this->assertStringContainsString('text/csv', $vendas->headers->get('Content-Type'));
-        $this->assertStringContainsString('2x Coca-Cola', $vendas->getContent());
-        $this->assertStringContainsString('25,00', $vendas->getContent());
+        $this->assertStringContainsString('spreadsheetml.sheet', $vendas->headers->get('Content-Type'));
+        $this->assertStringContainsString('.xlsx', $vendas->headers->get('Content-Disposition'));
+
+        $folha = $this->folhaXlsx($vendas->getContent());
+        $this->assertStringContainsString('2x Coca-Cola', $folha);
+        $this->assertStringContainsString('<v>25</v>', $folha); // total como número
+        // Data como data de verdade (estilo 2 = dd/mm/aaaa) e coluna larga o bastante — sem "#####".
+        $this->assertMatchesRegularExpression('/<c r="B2" s="2"><v>\d+<\/v><\/c>/', $folha);
+        $this->assertMatchesRegularExpression('/<col min="2" max="2" width="(\d+)"/', $folha);
+        preg_match('/<col min="2" max="2" width="(\d+)"/', $folha, $largura);
+        $this->assertGreaterThanOrEqual(12, (int) $largura[1]);
 
         $this->get('/config/exportar/vendas?periodo=intervalo&de=2026-01-10&ate=2026-01-01')->assertSessionHasErrors('ate');
 
-        $estoque = $this->get('/config/exportar/estoque')->assertOk();
-        $this->assertStringContainsString('Produto;Coca-Cola;Bebida', $estoque->getContent());
+        $estoque = $this->folhaXlsx($this->get('/config/exportar/estoque')->assertOk()->getContent());
+        $this->assertStringContainsString('>Produto<', $estoque);
+        $this->assertStringContainsString('>Coca-Cola<', $estoque);
+        $this->assertStringContainsString('>Bebida<', $estoque);
+    }
+
+    private function folhaXlsx(string $conteudo): string
+    {
+        $arquivo = tempnam(sys_get_temp_dir(), 'teste');
+        file_put_contents($arquivo, $conteudo);
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($arquivo) === true, 'O arquivo exportado não é um .xlsx válido.');
+        $folha = $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        unlink($arquivo);
+
+        return $folha;
     }
 }

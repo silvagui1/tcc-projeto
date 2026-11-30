@@ -49,7 +49,7 @@
     --pink-700: #723756;
     --pink-900: #442133;
 
-    /* amarelo (vendas) — base (300) tirada do fundo da logo ArtPlay */
+    /* amarelo (vendas) — base (300) tirada do fundo da logo antiga (ArtPlay, antes do rebranding para PopStop) */
     --yellow-200: #ffe9c2;
     --yellow-300: #ffdc9b;
     --yellow-400: #f5c874;
@@ -263,6 +263,18 @@ img {
     }
 }
 
+/* Tablet: a coluna base de 480px (pensada para celular) deixava as telas
+   largas (início, estoque) centralizadas com muita sobra dos lados. Usa a
+   mesma largura de Vendas/Clientes; essas telas ainda ajustam a própria
+   largura com seletores mais específicos nos CSS delas. */
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .app-content--wide {
+        max-width: 920px;
+        padding-left: 24px;
+        padding-right: 24px;
+    }
+}
+
 /* ==========================================================================
    Cabeçalho de página simples (título + voltar/fechar)
    ========================================================================== */
@@ -386,6 +398,21 @@ img {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 16px;
+    }
+}
+
+/* tablet: aproveita a largura extra com resumo lado a lado e ações em grade */
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .home-resumo {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+    }
+
+    .action-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
     }
 }
 
@@ -593,8 +620,8 @@ img {
     opacity: 0.55;
 }
 
-@media (min-width: 992px) {
-    /* no desktop as reservas viram uma grade de 2 colunas */
+@media (min-width: 768px) {
+    /* a partir do tablet as reservas viram uma grade de 2 colunas */
     .home-mesas {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));

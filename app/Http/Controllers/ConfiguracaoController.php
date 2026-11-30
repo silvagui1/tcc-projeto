@@ -9,17 +9,19 @@ use App\Models\Categoria;
 use App\Models\JogoCarta;
 use App\Models\Mesa;
 use App\Models\Produto;
+use App\Models\TipoCampeonato;
 use App\Models\User;
 use App\Models\Venda;
 use App\Models\VendaItem;
 use App\Services\Configuracoes;
 use App\Services\Instalacao;
-use App\Support\Csv;
+use App\Support\Planilha;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -421,8 +423,7 @@ class ConfiguracaoController extends Controller
             Atividade::registrar('estoque', "Jogo de carta renomeado: {$antigo} → {$jogoCarta->nome}");
             $mensagem = 'Jogo renomeado.';
         } else {
-            $chave = $this->chaveUnica(Str::slug($dados['nome'], '') ?: 'jogo', JogoCarta::pluck('chave')->all());
-            $jogoCarta = JogoCarta::create(['chave' => $chave, 'nome' => $dados['nome']]);
+            $jogoCarta = JogoCarta::cadastrar($dados['nome']);
             Atividade::registrar('estoque', "Jogo de carta cadastrado: {$jogoCarta->nome}");
             $mensagem = "“{$jogoCarta->nome}” cadastrado. Ele já aparece no estoque de cartas.";
         }
@@ -452,7 +453,11 @@ class ConfiguracaoController extends Controller
             return response()->json(['message' => 'Deixe ao menos um jogo de carta cadastrado.'], 422);
         }
 
-        $jogoCarta->delete();
+        DB::transaction(function () use ($jogoCarta) {
+            $jogoCarta->delete();
+            // tipos de campeonato que eram só deste jogo
+            TipoCampeonato::esquecerJogo($jogoCarta->chave);
+        });
         Atividade::registrar('estoque', "Jogo de carta excluído: {$jogoCarta->nome}");
 
         return response()->json(['success' => true, 'message' => 'Jogo excluído.', 'itens' => $this->listaJogos()]);
@@ -533,7 +538,7 @@ class ConfiguracaoController extends Controller
         foreach ($vendas as $venda) {
             $linhas[] = [
                 $venda->id,
-                $venda->created_at->format('d/m/Y'),
+                $venda->created_at,
                 $venda->created_at->format('H:i'),
                 $venda->cliente?->nome ?? '',
                 $venda->itens->map(fn (VendaItem $i) => "{$i->quantidade}x {$i->descricao}")->implode(' | '),
@@ -549,7 +554,7 @@ class ConfiguracaoController extends Controller
 
         Atividade::registrar('configuracoes', "Vendas exportadas ({$rotulo}, {$vendas->count()} vendas)");
 
-        return $this->csv($linhas, "vendas-{$rotulo}");
+        return $this->planilha($linhas, "vendas-{$rotulo}");
     }
 
     public function exportarEstoque(): Response
@@ -574,7 +579,7 @@ class ConfiguracaoController extends Controller
 
         Atividade::registrar('configuracoes', 'Estoque exportado');
 
-        return $this->csv($linhas, 'estoque');
+        return $this->planilha($linhas, 'estoque');
     }
 
     // ---------------------------------------------------------------------
@@ -684,16 +689,16 @@ class ConfiguracaoController extends Controller
         return [$de, $ate, "{$dados['de']}-a-{$dados['ate']}"];
     }
 
-    private function numero(mixed $valor): string
+    private function numero(mixed $valor): float
     {
-        return number_format((float) $valor, 2, ',', '.');
+        return round((float) $valor, 2);
     }
 
     /**
-     * Mesmo formato da exportação de clientes (ver App\Support\Csv).
+     * Mesmo formato da exportação de clientes (ver App\Support\Planilha).
      */
-    private function csv(array $linhas, string $nome): Response
+    private function planilha(array $linhas, string $nome): Response
     {
-        return Csv::resposta($linhas, "{$nome}.csv");
+        return Planilha::resposta($linhas, "{$nome}.xlsx");
     }
 }

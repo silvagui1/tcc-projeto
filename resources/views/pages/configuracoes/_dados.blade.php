@@ -39,7 +39,7 @@
             </div>
             <button type="submit" class="botao botao--neutro botao--full">
                 <i class="bi bi-download" aria-hidden="true"></i>
-                Baixar planilha (CSV)
+                Baixar planilha (Excel)
             </button>
         </form>
 
@@ -54,7 +54,7 @@
             <p class="config-bloco__ajuda">A planilha mostra o estoque como está agora.</p>
             <button type="submit" class="botao botao--neutro botao--full">
                 <i class="bi bi-download" aria-hidden="true"></i>
-                Baixar planilha (CSV)
+                Baixar planilha (Excel)
             </button>
         </form>
     </div>
