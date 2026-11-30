@@ -22,13 +22,15 @@
          apple-touch-icon.png (180x180) é o ícone usado ao salvar o site na tela inicial do celular. --}}
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="16x16 32x32 48x48 64x64">
     <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+    @include('partials.pwa')
 
     {{-- Fonte Inter: vem do @fontsource importado no app.css (sem chamadas externas). --}}
 
     {{-- Ícones (Bootstrap Icons): usados no lugar dos ícones do Figma, que não
          podem ser exportados a partir deste ambiente. Trocar depois pelos SVGs
          exportados do Figma se quiser fidelidade 100% ao design. --}}
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css">
+    {{-- Bootstrap Icons servidos pelo próprio sistema (npm run icones copia de node_modules) --}}
+    <link rel="stylesheet" href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
 
     {{-- Tema escuro: aplicado aqui, antes do CSS, para a página não piscar
          branca ao carregar. A escolha fica salva no navegador ("tema":

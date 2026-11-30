@@ -72,6 +72,13 @@ Também há uma **busca geral** (`Ctrl+K`) por clientes, produtos, cartas,
 vendas e campeonatos, e o layout se adapta ao celular, com uma barra de
 navegação inferior.
 
+📲 **Funciona como app (PWA):** dá para instalar o sistema na tela inicial
+do celular ou do computador e abrir em janela própria, sem a barra do
+navegador. No Android e no Chrome/Edge do computador: menu **Instalar app**.
+No iPhone (Safari): **Compartilhar > Adicionar à Tela de Início**. Sem
+internet aparece a tela "Sem conexão": vendas, estoque e saldos nunca ficam
+guardados no aparelho, sempre vêm atualizados do servidor.
+
 ## 🧰 Tecnologias
 
 | | Ferramenta | Uso no projeto |
@@ -88,7 +95,7 @@ navegação inferior.
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vitejs/vitejs-original.svg" width="32"> | [Vite 8](https://vitejs.dev/) | Gera os arquivos finais de CSS e JS |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/bootstrap/bootstrap-original.svg" width="32"> | [Bootstrap Icons](https://icons.getbootstrap.com/) | Ícones da interface (com a fonte [Inter](https://rsms.me/inter/)) |
 | | **Testes** | |
-| 🧪 | [PHPUnit 11](https://phpunit.de/) | 133 testes automatizados das regras e das telas |
+| 🧪 | [PHPUnit 11](https://phpunit.de/) | 140 testes automatizados das regras e das telas |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/playwright/playwright-original.svg" width="32"> | [Playwright](https://playwright.dev/) | Testes de ponta a ponta no navegador, com vídeo |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/sqlite/sqlite-original.svg" width="32"> | [SQLite](https://www.sqlite.org/) | Banco separado, usado só nos testes |
 | | **Ambiente** | |
@@ -129,11 +136,30 @@ Os créditos vencidos são baixados no primeiro acesso de cada dia. Num
 servidor, a baixa também pode ser agendada no cron com
 `php artisan schedule:run`.
 
+### Colocar no ar (hospedagem)
+
+1. O domínio precisa apontar para a pasta **`public/`** (nunca para a raiz do
+   projeto) e ter **HTTPS**, que também é exigido para instalar o app.
+2. Copie [`.env.production.example`](.env.production.example) para `.env` e
+   preencha. Ele já vem com `APP_DEBUG=false` e `CODIGO_INSTALACAO`
+   obrigatório.
+3. `composer install --no-dev --optimize-autoloader`, depois
+   `php artisan storage:link` e
+   `php artisan config:cache && php artisan route:cache && php artisan view:cache`.
+4. Cron: `* * * * * php artisan schedule:run`.
+5. Abra o site e conclua a **Instalação do sistema** com o código definido.
+6. Configure um backup diário do banco e da pasta `storage/app/public` (fotos).
+
+A pasta `public/build` já vai no Git, então a hospedagem não precisa de
+Node.js.
+
 ## 🔑 Primeiro acesso
 
 Sem nenhum administrador, o sistema abre a tela **Instalação do sistema**.
 Ela cria as tabelas e a conta do administrador e depois fecha de vez. Se
 `CODIGO_INSTALACAO` estiver preenchido no `.env`, a tela pede esse código.
+No ar (`APP_ENV=production`), o código é obrigatório: sem ele a tela fica
+travada.
 O administrador também pode ser criado pelo terminal:
 
 ```bash
@@ -208,7 +234,16 @@ Para gravar uma apresentação mais devagar: `$env:SLOWMO=600; npm run e2e:ver`
   nunca do navegador.
 - Os uploads aceitam só imagens, e as planilhas exportadas não executam
   fórmulas.
+- Cabeçalhos de segurança em todas as respostas: o sistema não abre dentro
+  de outros sites (proteção contra clickjacking), o navegador não executa
+  arquivos com tipo trocado e o servidor não revela a versão do PHP. No ar,
+  com HTTPS, o navegador nunca mais abre o sistema por `http://`.
+- Nenhum arquivo é carregado de sites externos: fonte e ícones são servidos
+  pelo próprio sistema (`npm run build` copia os ícones para
+  `public/vendor/`).
+- A tela de instalação exige `CODIGO_INSTALACAO` quando o sistema está no ar.
 - O `.env`, que tem a senha do banco, fica fora do Git.
+- `composer audit` e `npm audit` sem vulnerabilidades conhecidas (30/11/2026).
 
 ## 📁 Estrutura do projeto
 

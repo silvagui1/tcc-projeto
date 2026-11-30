@@ -1974,6 +1974,10 @@ summary:focus-visible {
 
 .home-paineis {
     display: grid;
+    /* minmax(0, ...): sem isso a coluna cresce até caber o nome mais
+       comprido (que não quebra linha) e o painel estoura a tela do celular;
+       assim o nome é cortado com "..." */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
     margin-bottom: var(--space-6);
 }

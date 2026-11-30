@@ -15,13 +15,25 @@
 
     @include('auth.partials.alertas')
 
+    @if ($faltaCodigo)
+        <div class="login__alerta login__alerta--erro" role="alert">
+            <i class="bi bi-shield-exclamation" aria-hidden="true"></i>
+            <span>
+                <strong>Falta o código de instalação.</strong>
+                Para ninguém mais criar o administrador antes de você, defina CODIGO_INSTALACAO no arquivo .env da hospedagem e recarregue esta página.
+            </span>
+        </div>
+    @endif
+
     @if ($erroBanco)
         <div class="login__alerta login__alerta--erro" role="alert">
             <i class="bi bi-database-x" aria-hidden="true"></i>
             <span>
                 <strong>O banco de dados não respondeu.</strong>
                 Confira DB_HOST, DB_DATABASE, DB_USERNAME e DB_PASSWORD no arquivo .env e recarregue esta página.
-                <small class="login__alerta-detalhe">{{ \Illuminate\Support\Str::limit($erroBanco, 200) }}</small>
+                @if ($detalheErroBanco)
+                    <small class="login__alerta-detalhe">{{ \Illuminate\Support\Str::limit($detalheErroBanco, 200) }}</small>
+                @endif
             </span>
         </div>
     @endif
@@ -83,7 +95,7 @@
             </div>
         </div>
 
-        <button type="submit" class="login__entrar" @disabled($erroBanco)>
+        <button type="submit" class="login__entrar" @disabled($erroBanco || $faltaCodigo)>
             Instalar e criar administrador
             <i class="bi bi-arrow-right" aria-hidden="true"></i>
         </button>

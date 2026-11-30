@@ -599,6 +599,10 @@
 }
 
 .horario__horas input {
+    /* campos de hora têm largura própria do navegador (~124px) e não
+       encolhiam: em celulares estreitos passavam da borda da tela */
+    flex: 0 1 8rem;
+    min-width: 0;
     border: 1px solid var(--surface-border);
     border-radius: var(--radius-control);
     background: var(--surface);
@@ -632,9 +636,11 @@
     grid-column: 1 / -1;
 }
 
-@media (max-width: 400px) {
+/* nome do dia em cima e horas embaixo em todo celular: lado a lado, os
+   dois campos de hora só cabem a partir de ~560px */
+@media (max-width: 575.98px) {
     .horario__dia {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 

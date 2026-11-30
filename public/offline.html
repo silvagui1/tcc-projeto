@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#2e3045">
+    <title>Sem conexão — PopStop</title>
+    <!-- Tela do service worker (public/sw.js) quando o aparelho está sem
+         internet. Estilos aqui mesmo: precisa abrir sem baixar nada. -->
+    <style>
+        :root { --fundo: #f4f5f9; --cartao: #ffffff; --texto: #2e3045; --suave: #636683; --marca: #2e3045; --botao-texto: #ffffff; }
+        @media (prefers-color-scheme: dark) {
+            :root { --fundo: #1c1d2b; --cartao: #2b2d44; --texto: #eef0f7; --suave: #b3b6cc; --marca: #4c4f72; --botao-texto: #ffffff; }
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+            padding: 16px; background: var(--fundo); color: var(--texto);
+            font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        }
+        main { width: 100%; max-width: 380px; background: var(--cartao); border-radius: 16px; padding: 32px 24px; text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, .08); }
+        .icone { width: 72px; height: 72px; padding: 16px; border-radius: 16px; background: #2e3045; color: #ffffff; }
+        h1 { font-size: 1.3rem; margin: 20px 0 8px; }
+        p { margin: 0 0 24px; color: var(--suave); line-height: 1.5; }
+        button { width: 100%; border: 0; border-radius: 10px; padding: 14px; font: inherit; font-weight: 600; background: var(--marca); color: var(--botao-texto); cursor: pointer; }
+        button:focus-visible { outline: 3px solid #8a8ec0; outline-offset: 2px; }
+    </style>
+</head>
+<body>
+    <main>
+        <!-- ícone desenhado aqui mesmo: esta tela aparece no endereço da página
+             que falhou, então caminhos relativos para arquivos não funcionariam -->
+        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 8.8a15 15 0 0 1 4.2-2.6M9.3 5.2A15 15 0 0 1 22 8.8M5 12.5a10 10 0 0 1 4.3-2.3M15.2 10.7A10 10 0 0 1 19 12.5M8.5 16.1a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"/>
+        </svg>
+        <h1>Sem conexão com a internet</h1>
+        <p>O sistema precisa de internet para mostrar vendas, estoque e saldos sempre atualizados. Confira o Wi-Fi ou os dados móveis e tente de novo.</p>
+        <button type="button" onclick="location.reload()">Tentar de novo</button>
+    </main>
+    <script>
+        // volta sozinho quando a conexão voltar
+        window.addEventListener('online', function () { location.reload(); });
+    </script>
+</body>
+</html>

@@ -133,7 +133,9 @@ a.resumo-item {
 .vendas-abas {
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: 1fr;
+    /* minmax(0, ...): a aba "Aluguéis de mesas" não empurra a barra para
+       fora da tela em celulares estreitos (ver o @media abaixo) */
+    grid-auto-columns: minmax(0, 1fr);
     gap: 4px;
     padding: 4px;
     background: var(--placeholder);
@@ -152,6 +154,17 @@ a.resumo-item {
     color: var(--text-muted);
     white-space: nowrap;
     transition: background-color .12s ease, color .12s ease;
+}
+
+/* celulares bem estreitos (320px): o texto da aba quebra em duas linhas em
+   vez de ser cortado */
+@media (max-width: 374.98px) {
+    .vendas-abas__item {
+        padding: 8px var(--space-2);
+        white-space: normal;
+        text-align: center;
+        line-height: 1.2;
+    }
 }
 
 .vendas-abas__item:hover {

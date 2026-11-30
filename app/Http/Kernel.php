@@ -14,6 +14,8 @@ class Kernel extends HttpKernel
      * @var array<int, class-string|string>
      */
     protected $middleware = [
+        // primeiro da lista: vale para tudo, inclusive telas de erro e /instalar
+        \App\Http\Middleware\CabecalhosDeSeguranca::class,
         // \App\Http\Middleware\TrustHosts::class,
         \App\Http\Middleware\TrustProxies::class,
         // sem nenhum admin ainda (primeiro acesso): tudo leva para /instalar
