@@ -1,73 +1,244 @@
-# Sistema interno da loja (PopStop)
+<div align="center">
 
-Sistema de gestão para uso da equipe da loja: vendas, aluguel de mesas,
-estoque (produtos e cartas avulsas), clientes e créditos, campeonatos e
-configurações. Feito em Laravel 12 (PHP 8.2+), MySQL e JavaScript puro
-(Vite).
+<img src="public/images/logo-popstop.svg" alt="PopStop" width="170">
 
-## Rodar no computador (XAMPP)
+# PopStop · Sistema de Gestão
+
+**Vendas, aluguel de mesas, estoque, clientes e campeonatos num só lugar.**
+
+Sistema web de gestão interna desenvolvido para a loja **PopStop**.
+
+![TCC](https://img.shields.io/badge/TCC-ETEC%20Sales%20Gomes-B20000?style=for-the-badge)
+![Curso](https://img.shields.io/badge/Curso-Desenvolvimento%20de%20Sistemas-1F4E8C?style=for-the-badge)
+![Testes](https://img.shields.io/badge/Testes-133%20%2B%2010%20e2e-2EAD33?style=for-the-badge)
+
+<br>
+
+<img src="https://skillicons.dev/icons?i=php,laravel,mysql,html,css,js,vite,bootstrap,nodejs,git,github,vscode&perline=12" alt="Tecnologias usadas">
+
+</div>
+
+---
+
+## 📑 Sumário
+
+- [Sobre o projeto](#-sobre-o-projeto)
+- [Equipe](#-equipe)
+- [Funcionalidades](#-funcionalidades)
+- [Tecnologias](#-tecnologias)
+- [Como rodar](#-como-rodar)
+- [Primeiro acesso](#-primeiro-acesso)
+- [Testes](#-testes)
+- [Segurança](#-segurança)
+- [Estrutura do projeto](#-estrutura-do-projeto)
+
+## 🎯 Sobre o projeto
+
+A **PopStop** é uma loja de jogos de cartas colecionáveis, com mesas para
+jogar no local e campeonatos. O controle de vendas, reservas de mesa,
+estoque e créditos dos clientes era feito à mão ou em planilhas soltas.
+
+Este sistema foi desenvolvido como **Trabalho de Conclusão de Curso (TCC)
+do curso técnico em Desenvolvimento de Sistemas da ETEC Sales Gomes** para
+resolver isso. A equipe da loja usa o sistema no balcão, pelo computador ou
+pelo celular, e cada pessoa entra com a sua própria conta.
+
+## 👥 Equipe
+
+<table>
+  <tr>
+    <td align="center" width="200"><b>Guilherme Soares</b><br><sub>Desenvolvimento</sub></td>
+    <td align="center" width="200"><b>Maria Garcez</b><br><sub>Desenvolvimento</sub></td>
+    <td align="center" width="200"><b>Leonardo Pedroso</b><br><sub>Desenvolvimento</sub></td>
+  </tr>
+</table>
+
+**Orientador:** Felipe Vieira<br>
+**Curso:** Técnico em Desenvolvimento de Sistemas · ETEC Sales Gomes
+
+## ✨ Funcionalidades
+
+| Módulo | O que faz |
+|---|---|
+| 🏠 **Início** | Painel do dia: vendido hoje x ontem, mesas reservadas, estoque baixo, próximos campeonatos e últimas vendas |
+| 🛒 **Vendas** | Carrinho com produtos, cartas avulsas e aluguéis; pagamento em dinheiro, Pix, cartão de crédito ou débito e créditos do cliente; cancelamento com estorno automático |
+| 🎲 **Aluguel de mesas** | Agenda semanal com quadro de ocupação, reservas recorrentes (toda semana), bloqueio de horários em conflito e cobrança pela hora |
+| 📦 **Estoque** | Produtos e cartas avulsas com foto, ajuste de quantidade, histórico de movimentações, alerta de estoque mínimo e arquivamento |
+| 🧑‍🤝‍🧑 **Clientes** | Cadastro com foto e WhatsApp, saldo de créditos com extrato e **validade de 1 ano** (gasta primeiro o que vence antes), inativação e exportação |
+| 🏆 **Campeonatos** | Ligas, Challenges, Cups, pré-lançamentos e tipos criados pela loja; inscrições, pagamento, checklist de eventos oficiais e premiação de 1º a 3º lugar em créditos |
+| ⚙️ **Configurações** | Dados e logo da loja, horário de funcionamento, regras de vendas e aluguéis, categorias, jogos, contas da equipe, tema claro/escuro, log de atividades e exportação em planilha (.xlsx) |
+
+Também há uma **busca geral** (`Ctrl+K`) por clientes, produtos, cartas,
+vendas e campeonatos, e o layout se adapta ao celular, com uma barra de
+navegação inferior.
+
+## 🧰 Tecnologias
+
+| | Ferramenta | Uso no projeto |
+|:-:|---|---|
+| | **Back-end** | |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/php/php-original.svg" width="32"> | [PHP 8.2+](https://www.php.net/) | Linguagem do servidor |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/laravel/laravel-original.svg" width="32"> | [Laravel 12](https://laravel.com/) | Framework: rotas, banco, login, validação e telas |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/mysql/mysql-original.svg" width="32"> | [MySQL](https://www.mysql.com/) / <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/mariadb/mariadb-original.svg" width="16"> [MariaDB](https://mariadb.org/) | Banco de dados |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/composer/composer-original.svg" width="32"> | [Composer](https://getcomposer.org/) | Dependências PHP |
+| | **Front-end** | |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/html5/html5-original.svg" width="32"> | HTML + [Blade](https://laravel.com/docs/blade) | Estrutura das telas |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/css3/css3-original.svg" width="32"> | CSS | Visual próprio, com tema claro e escuro |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/javascript/javascript-original.svg" width="32"> | JavaScript puro | Interações das telas, sem framework |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vitejs/vitejs-original.svg" width="32"> | [Vite 8](https://vitejs.dev/) | Gera os arquivos finais de CSS e JS |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/bootstrap/bootstrap-original.svg" width="32"> | [Bootstrap Icons](https://icons.getbootstrap.com/) | Ícones da interface (com a fonte [Inter](https://rsms.me/inter/)) |
+| | **Testes** | |
+| 🧪 | [PHPUnit 11](https://phpunit.de/) | 133 testes automatizados das regras e das telas |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/playwright/playwright-original.svg" width="32"> | [Playwright](https://playwright.dev/) | Testes de ponta a ponta no navegador, com vídeo |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/sqlite/sqlite-original.svg" width="32"> | [SQLite](https://www.sqlite.org/) | Banco separado, usado só nos testes |
+| | **Ambiente** | |
+| <img src="https://cdn.simpleicons.org/xampp" width="32"> | [XAMPP](https://www.apachefriends.org/) | Apache, MariaDB e PHP no computador |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nodejs/nodejs-original.svg" width="32"> | [Node.js](https://nodejs.org/) + npm | Vite e Playwright |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/git/git-original.svg" width="32"> | [Git](https://git-scm.com/) | Controle de versões |
+| <img src="https://skillicons.dev/icons?i=github" width="32"> | [GitHub](https://github.com/) | Repositório e revisão do código |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vscode/vscode-original.svg" width="32"> | [Visual Studio Code](https://code.visualstudio.com/) | Editor de código |
+
+## 🚀 Como rodar
+
+**Pré-requisitos:** PHP 8.2+ com a extensão `zip`, Composer, Node.js 20+ e
+MySQL/MariaDB. O XAMPP já traz PHP e MariaDB.
 
 ```bash
+# 1. dependências
 composer install
-npm install && npm run build
-cp .env.example .env        # ajuste DB_DATABASE / DB_USERNAME / DB_PASSWORD
+npm install
+npm run build
+
+# 2. configuração
+cp .env.example .env        # ajuste DB_DATABASE, DB_USERNAME e DB_PASSWORD
 php artisan key:generate
+
+# 3. banco e arquivos
 php artisan migrate
 php artisan storage:link
-php artisan loja:criar-admin   # ou abra o site: sem admin, ele mostra a tela /instalar
+
+# 4. iniciar
+php artisan serve           # abre em http://127.0.0.1:8000
 ```
 
-Testes: `php artisan test`.
+> [!NOTE]
+> Antes do `migrate`, crie no MySQL o banco informado em `DB_DATABASE`
+> (padrão: `popstop_gestao`).
 
-## Testes de ponta a ponta (Playwright)
+Os créditos vencidos são baixados no primeiro acesso de cada dia. Num
+servidor, a baixa também pode ser agendada no cron com
+`php artisan schedule:run`.
 
-Testam o sistema pelo navegador, como alguém usando no balcão: as
-funcionalidades **Nova venda** (`e2e/vendas.spec.js`) e **Aluguel de mesas**
-(`e2e/alugueis.spec.js`). Cada teste grava vídeo, screenshot e trace.
+## 🔑 Primeiro acesso
 
-Primeira vez:
+Sem nenhum administrador, o sistema abre a tela **Instalação do sistema**.
+Ela cria as tabelas e a conta do administrador e depois fecha de vez. Se
+`CODIGO_INSTALACAO` estiver preenchido no `.env`, a tela pede esse código.
+O administrador também pode ser criado pelo terminal:
 
 ```bash
-npm install
+php artisan loja:criar-admin
+```
+
+Depois disso, o administrador cria as contas da equipe em **Configurações >
+Usuários**. Cada pessoa recebe uma senha provisória e precisa trocá-la no
+primeiro acesso.
+
+Ao instalar uma versão nova com mudanças no banco, rode
+`php artisan migrate` ou use **Configurações > Dados > Atualizar banco**.
+
+## 🧪 Testes
+
+### Testes automatizados (PHPUnit)
+
+```bash
+php artisan test
+```
+
+Eles usam um banco SQLite em memória, então o banco do dia a dia não é
+tocado.
+
+### Testes de ponta a ponta (Playwright)
+
+Testam o sistema pelo navegador, como alguém usando no balcão: **Nova
+venda** (`e2e/vendas.spec.js`) e **Aluguel de mesas** (`e2e/alugueis.spec.js`).
+
+```bash
+# primeira vez
 npx playwright install chromium
 npm run build
 ```
-
-Rodar:
 
 | Comando | O que faz |
 |---|---|
 | `npm run e2e` | roda todos os testes sem abrir o navegador |
 | `npm run e2e:ver` | roda com o navegador aberto na tela |
-| `npm run e2e:ui` | abre o modo interativo (escolher, repetir e inspecionar testes) |
-| `npm run e2e:relatorio` | abre o relatório HTML com vídeos, screenshots e traces |
-| `npx playwright test e2e/vendas.spec.js` | roda só um arquivo |
-| `npx playwright test -g "créditos"` | roda só os testes com "créditos" no nome |
+| `npm run e2e:ui` | modo interativo: escolher, repetir e inspecionar testes |
+| `npm run e2e:relatorio` | abre o relatório com vídeos, screenshots e traces |
 
-Para gravar a apresentação mais devagar: `$env:SLOWMO=600; npm run e2e:ver`
+Para gravar uma apresentação mais devagar: `$env:SLOWMO=600; npm run e2e:ver`
 (PowerShell) ou `SLOWMO=600 npm run e2e:ver` (Git Bash).
 
-Como funciona:
+<details>
+<summary>Como os testes de ponta a ponta funcionam</summary>
 
-- os testes **não mexem no banco MySQL do dia a dia**: o Playwright sobe o
-  sistema na porta 8010 com `APP_ENV=e2e` (arquivo `.env.e2e`, criado sozinho)
-  e um banco SQLite próprio (`database/e2e.sqlite`), recriado a cada execução
-  com só a conta do `E2eSeeder`;
-- `e2e/preparacao.setup.js` entra no sistema uma vez e guarda a sessão;
-- cada teste cria seus próprios dados pela API do sistema (`e2e/support/api.js`),
-  faz a ação pela tela (page objects em `e2e/paginas/`) e confere o resultado na
-  tela e no banco;
-- evidências em `e2e/resultados/` (um `video.webm` por teste) e relatório em
-  `e2e/relatorio/index.html`.
+- Não mexem no banco MySQL: o Playwright sobe o sistema na porta 8010 com
+  `APP_ENV=e2e` (arquivo `.env.e2e`, criado sozinho) e um banco SQLite próprio
+  (`database/e2e.sqlite`), recriado a cada execução.
+- `e2e/preparacao.setup.js` entra no sistema uma vez e guarda a sessão.
+- Cada teste prepara seus dados pelas rotas do sistema (`e2e/support/api.js`),
+  faz a ação pela tela (page objects em `e2e/paginas/`) e confere o resultado
+  na tela e no banco.
+- As evidências ficam em `e2e/resultados/` (um vídeo por teste) e o relatório
+  em `e2e/relatorio/index.html`.
 
-## Primeiro acesso e atualizações
+</details>
 
-Sem nenhum administrador, o site abre a tela **Instalação do sistema**: ela
-cria as tabelas e a conta do administrador e depois fecha de vez. Se
-`CODIGO_INSTALACAO` estiver preenchido no `.env`, a tela pede esse código.
+📄 O relatório de testes entregue está em
+[`docs/relatorio-de-testes-2026-10-08.pdf`](docs/relatorio-de-testes-2026-10-08.pdf).
 
-Nome, usuário e senha de cada pessoa são trocados em **Configurações > Sua
-conta**. Ao publicar uma versão nova com mudanças no banco, rode
-`php artisan migrate` ou use **Configurações > Dados > Atualizar banco**.
+## 🔒 Segurança
 
-> O `.env` está no `.gitignore`: ele tem a senha do banco.
+- Todo o sistema exige login. Não há cadastro público: as contas são criadas
+  pelo administrador.
+- O login tem limite de tentativas por usuário e por IP, e trocar a senha
+  encerra as sessões nos outros aparelhos.
+- Vendas, estornos e créditos são gravados numa única transação, com o
+  registro travado enquanto é alterado. Preço e estoque sempre vêm do banco,
+  nunca do navegador.
+- Os uploads aceitam só imagens, e as planilhas exportadas não executam
+  fórmulas.
+- O `.env`, que tem a senha do banco, fica fora do Git.
+
+## 📁 Estrutura do projeto
+
+```
+app/
+├── Console/Commands/   comandos (criar admin, expirar créditos)
+├── Http/Controllers/   um controller por módulo (vendas, estoque, clientes...)
+├── Http/Requests/      validação dos formulários
+├── Models/             tabelas do banco e regras de negócio
+└── Services/           vendas, configurações e instalação
+database/migrations/    estrutura do banco
+resources/
+├── views/              telas (Blade)
+├── css/                estilos de cada módulo
+└── js/                 comportamento das telas
+routes/                 rotas (login, instalação e sistema)
+tests/Feature/          testes PHPUnit
+e2e/                    testes Playwright
+```
+
+---
+
+<div align="center">
+
+**PopStop · Sistema de Gestão**
+
+Trabalho de Conclusão de Curso · Técnico em Desenvolvimento de Sistemas<br>
+**ETEC Sales Gomes**
+
+Guilherme Soares · Maria Garcez · Leonardo Pedroso<br>
+Orientador: Felipe Vieira
+
+</div>
