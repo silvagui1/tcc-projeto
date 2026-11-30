@@ -1,66 +1,73 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Sistema interno da loja (PopStop)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistema de gestão para uso da equipe da loja: vendas, aluguel de mesas,
+estoque (produtos e cartas avulsas), clientes e créditos, campeonatos e
+configurações. Feito em Laravel 12 (PHP 8.2+), MySQL e JavaScript puro
+(Vite).
 
-## About Laravel
+## Rodar no computador (XAMPP)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+```bash
+composer install
+npm install && npm run build
+cp .env.example .env        # ajuste DB_DATABASE / DB_USERNAME / DB_PASSWORD
+php artisan key:generate
+php artisan migrate
+php artisan storage:link
+php artisan loja:criar-admin   # ou abra o site: sem admin, ele mostra a tela /instalar
+```
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Testes: `php artisan test`.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Testes de ponta a ponta (Playwright)
 
-## Learning Laravel
+Testam o sistema pelo navegador, como alguém usando no balcão: as
+funcionalidades **Nova venda** (`e2e/vendas.spec.js`) e **Aluguel de mesas**
+(`e2e/alugueis.spec.js`). Cada teste grava vídeo, screenshot e trace.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Primeira vez:
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+```bash
+npm install
+npx playwright install chromium
+npm run build
+```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains over 2000 video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Rodar:
 
-## Laravel Sponsors
+| Comando | O que faz |
+|---|---|
+| `npm run e2e` | roda todos os testes sem abrir o navegador |
+| `npm run e2e:ver` | roda com o navegador aberto na tela |
+| `npm run e2e:ui` | abre o modo interativo (escolher, repetir e inspecionar testes) |
+| `npm run e2e:relatorio` | abre o relatório HTML com vídeos, screenshots e traces |
+| `npx playwright test e2e/vendas.spec.js` | roda só um arquivo |
+| `npx playwright test -g "créditos"` | roda só os testes com "créditos" no nome |
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the Laravel [Patreon page](https://patreon.com/taylorotwell).
+Para gravar a apresentação mais devagar: `$env:SLOWMO=600; npm run e2e:ver`
+(PowerShell) ou `SLOWMO=600 npm run e2e:ver` (Git Bash).
 
-### Premium Partners
+Como funciona:
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Cubet Techno Labs](https://cubettech.com)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[Many](https://www.many.co.uk)**
-- **[Webdock, Fast VPS Hosting](https://www.webdock.io/en)**
-- **[DevSquad](https://devsquad.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[OP.GG](https://op.gg)**
-- **[WebReinvent](https://webreinvent.com/?utm_source=laravel&utm_medium=github&utm_campaign=patreon-sponsors)**
-- **[Lendio](https://lendio.com)**
+- os testes **não mexem no banco MySQL do dia a dia**: o Playwright sobe o
+  sistema na porta 8010 com `APP_ENV=e2e` (arquivo `.env.e2e`, criado sozinho)
+  e um banco SQLite próprio (`database/e2e.sqlite`), recriado a cada execução
+  com só a conta do `E2eSeeder`;
+- `e2e/preparacao.setup.js` entra no sistema uma vez e guarda a sessão;
+- cada teste cria seus próprios dados pela API do sistema (`e2e/support/api.js`),
+  faz a ação pela tela (page objects em `e2e/paginas/`) e confere o resultado na
+  tela e no banco;
+- evidências em `e2e/resultados/` (um `video.webm` por teste) e relatório em
+  `e2e/relatorio/index.html`.
 
-## Contributing
+## Primeiro acesso e atualizações
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Sem nenhum administrador, o site abre a tela **Instalação do sistema**: ela
+cria as tabelas e a conta do administrador e depois fecha de vez. Se
+`CODIGO_INSTALACAO` estiver preenchido no `.env`, a tela pede esse código.
 
-## Code of Conduct
+Nome, usuário e senha de cada pessoa são trocados em **Configurações > Sua
+conta**. Ao publicar uma versão nova com mudanças no banco, rode
+`php artisan migrate` ou use **Configurações > Dados > Atualizar banco**.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+> O `.env` está no `.gitignore`: ele tem a senha do banco.

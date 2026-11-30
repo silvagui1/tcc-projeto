@@ -1,6 +1,7 @@
 /.phpunit.cache
+.phpunit.result.cache
+.env
 /node_modules
-/public/build
 /public/hot
 /public/storage
 /storage/*.key
@@ -15,3 +16,16 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
+
+# skills de IA usadas no desenvolvimento (não fazem parte do sistema)
+/.agents
+/.claude/skills
+/skills-lock.json
+
+# testes de ponta a ponta (Playwright)
+.env.e2e
+/e2e/.auth
+/e2e/resultados
+/e2e/relatorio
+/blob-report
+/playwright/.cache
