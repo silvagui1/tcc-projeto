@@ -2,7 +2,6 @@ import './clientes';
 import './vendas';
 import './configuracoes';
 import './campeonatos';
-import './bootstrap';
 import { avisarDoServidor, iniciarCampoDeImagem } from './comum';
 import './busca-geral';
 import './atalhos';
