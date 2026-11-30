@@ -280,7 +280,7 @@
     "src": "node_modules/@fontsource/inter/files/inter-vietnamese-800-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-CigZ6Eaq.css",
+    "file": "assets/app-CBVKp7NK.css",
     "name": "app",
     "names": [
       "app.css"
@@ -379,7 +379,7 @@
     "isEntry": true
   },
   "resources/css/configuracoes.css": {
-    "file": "assets/configuracoes-D9R76PSm.css",
+    "file": "assets/configuracoes-DfE4p_zF.css",
     "name": "configuracoes",
     "names": [
       "configuracoes.css"
@@ -406,7 +406,7 @@
     "isEntry": true
   },
   "resources/css/vendas.css": {
-    "file": "assets/vendas-BBFlvU2l.css",
+    "file": "assets/vendas-D3X0EPZK.css",
     "name": "vendas",
     "names": [
       "vendas.css"
