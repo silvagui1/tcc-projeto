@@ -77,6 +77,27 @@ class InstalacaoTest extends TestCase
         $this->post('/login', ['usuario' => 'dona', 'password' => 'loja2026'])->assertRedirect(route('home'));
     }
 
+    public function test_em_producao_sem_codigo_a_instalacao_fica_travada(): void
+    {
+        config(['instalacao.codigo' => null]);
+        $this->app['env'] = 'production';
+
+        $this->get('/instalar')->assertOk()->assertSee('Falta o código de instalação.');
+        // fora do ambiente "testing" o Laravel volta a conferir o token CSRF
+        $this->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class)
+            ->post('/instalar', $this->dados())->assertSessionHasErrors('codigo');
+        $this->assertSame(0, User::count());
+    }
+
+    public function test_no_computador_sem_codigo_a_instalacao_continua_livre(): void
+    {
+        config(['instalacao.codigo' => null]);
+
+        $this->get('/instalar')->assertOk()->assertDontSee('Falta o código de instalação.')->assertDontSee('Código de instalação');
+        $this->post('/instalar', $this->dados())->assertRedirect(route('login', ['instalado' => 1]));
+        $this->assertSame(1, User::count());
+    }
+
     public function test_banco_importado_com_admin_ja_conta_como_instalado(): void
     {
         User::factory()->admin()->create();

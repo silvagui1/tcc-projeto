@@ -19,3 +19,18 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# PWA: tipo certo do manifest e service worker sempre conferido no servidor
+# (senão uma versão nova do sw.js demora a chegar nos aparelhos)
+<IfModule mod_mime.c>
+    AddType application/manifest+json .webmanifest
+</IfModule>
+<IfModule mod_headers.c>
+    # arquivos estáticos (fotos, ícones, CSS): mesmo cuidado do
+    # App\Http\Middleware\CabecalhosDeSeguranca, que só vale para o PHP
+    Header always unset X-Powered-By
+    Header always set X-Content-Type-Options "nosniff"
+    <Files "sw.js">
+        Header set Cache-Control "no-cache"
+    </Files>
+</IfModule>

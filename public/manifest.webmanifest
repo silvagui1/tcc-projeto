@@ -1,0 +1,25 @@
+{
+    "id": "inicio",
+    "name": "PopStop · Sistema de Gestão",
+    "short_name": "PopStop",
+    "description": "Vendas, aluguel de mesas, estoque, clientes e campeonatos da loja PopStop.",
+    "lang": "pt-BR",
+    "dir": "ltr",
+    "start_url": "inicio",
+    "scope": "./",
+    "display": "standalone",
+    "orientation": "any",
+    "background_color": "#2e3045",
+    "theme_color": "#2e3045",
+    "categories": ["business", "productivity"],
+    "icons": [
+        { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+        { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+        { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ],
+    "shortcuts": [
+        { "name": "Vendas", "url": "vendas", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+        { "name": "Clientes", "url": "clientes", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+        { "name": "Estoque", "url": "estoque", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+    ]
+}

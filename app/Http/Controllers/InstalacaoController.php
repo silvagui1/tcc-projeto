@@ -36,14 +36,32 @@ class InstalacaoController extends Controller
         return view('auth.instalar', [
             'semBanco' => true,
             'erroBanco' => $erroBanco,
+            // na hospedagem o detalhe do erro (usuário, servidor do banco) só
+            // aparece depois que o código de instalação for conferido
+            'detalheErroBanco' => app()->isProduction() ? null : $erroBanco,
             'pedirCodigo' => filled(config('instalacao.codigo')),
+            'faltaCodigo' => $this->faltaCodigoEmProducao(),
         ]);
+    }
+
+    /**
+     * No ar (APP_ENV=production) a tela de instalação fica pública: sem um
+     * CODIGO_INSTALACAO, quem achasse o endereço antes da loja criaria o
+     * administrador. Então ela só funciona com o código definido no .env.
+     */
+    private function faltaCodigoEmProducao(): bool
+    {
+        return app()->isProduction() && blank(config('instalacao.codigo'));
     }
 
     public function instalar(Request $request): RedirectResponse
     {
         if ($this->instalacao->instalado()) {
             return redirect()->route('login');
+        }
+
+        if ($this->faltaCodigoEmProducao()) {
+            throw ValidationException::withMessages(['codigo' => 'Defina CODIGO_INSTALACAO no arquivo .env da hospedagem antes de instalar.']);
         }
 
         $request->merge([

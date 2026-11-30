@@ -16,7 +16,9 @@
 
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="16x16 32x32 48x48 64x64">
     <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css">
+    @include('partials.pwa')
+    {{-- Bootstrap Icons servidos pelo próprio sistema (npm run icones copia de node_modules) --}}
+    <link rel="stylesheet" href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
 
     {{-- mesmo tema escolhido em Configurações > Aparência (ver layouts/app) --}}
     <script>
