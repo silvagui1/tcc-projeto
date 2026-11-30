@@ -18,7 +18,8 @@ trait TrataImagemDoEstoque
     protected function regrasDeImagem(): array
     {
         return [
-            'imagem' => ['nullable', 'url', 'max:500'],
+            // só http(s): é o único formato que o sistema trata como link externo
+            'imagem' => ['nullable', 'url:http,https', 'max:500'],
             'imagem_arquivo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
             'remover_imagem' => ['nullable', 'boolean'],
         ];

@@ -32,6 +32,10 @@ class HomeTest extends TestCase
 
     public function test_diferenca_positiva_e_negativa(): void
     {
+        // horário fixo: o card compara com "ontem até este mesmo horário",
+        // então de madrugada as vendas de ontem às 12h/13h ficariam de fora
+        $this->travelTo(today()->setTime(15, 0));
+
         $this->venda(50, today()->subDay()->setTime(12, 0));
         $this->venda(80, now());
         $this->get('/inicio')->assertOk()->assertSee('home-diferenca--positiva')->assertSee('+R$ 30,00');
