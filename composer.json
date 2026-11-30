@@ -1,11 +1,12 @@
 {
-    "name": "laravel/laravel",
+    "name": "popstop/gestao",
     "type": "project",
-    "description": "The Laravel Framework.",
-    "keywords": ["framework", "laravel"],
+    "description": "Sistema de gestão da loja PopStop: vendas, aluguel de mesas, estoque, clientes e campeonatos.",
+    "keywords": ["popstop", "gestao", "laravel"],
     "license": "MIT",
     "require": {
         "php": "^8.1",
+        "ext-zip": "*",
         "guzzlehttp/guzzle": "^7.2",
         "laravel/framework": "^10.0",
         "laravel/sanctum": "^3.2",
