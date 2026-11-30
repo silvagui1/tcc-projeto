@@ -24,7 +24,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Hospedagem com HTTPS (o SSL grátis do InfinityFree): todos os
+        // Hospedagem com HTTPS: todos os
         // links, assets e formulários saem com https://, mesmo quando o
         // proxy da hospedagem repassa a requisição como http — senão o
         // navegador bloqueia CSS/JS como "conteúdo misto".

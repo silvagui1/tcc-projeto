@@ -38,15 +38,10 @@ return [
 
         'public' => [
             'driver' => 'local',
-            // Fotos, imagens do estoque, banners e logo. No computador ficam em
+            // Fotos, imagens do estoque, banners e logo. Ficam em
             // storage/app/public e aparecem pelo link public/storage
-            // (`php artisan storage:link`). Hospedagens sem terminal nem link
-            // simbólico (InfinityFree) usam UPLOADS_NA_PASTA_PUBLICA=true: os
-            // arquivos são gravados direto em <pasta pública>/storage, o mesmo
-            // endereço que asset('storage/...') já usa.
-            'root' => env('UPLOADS_NA_PASTA_PUBLICA', false)
-                ? public_path('storage')
-                : storage_path('app/public'),
+            // (`php artisan storage:link`).
+            'root' => storage_path('app/public'),
             // Valor padrão do Laravel (env('APP_URL').'/storage') — de propósito
             // sem usar asset() aqui: arquivos de config são carregados também
             // em comandos artisan/tinker, onde ainda não existe uma requisição

@@ -8,9 +8,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Instalação e atualização do banco pelo navegador. Existe porque a
- * hospedagem (InfinityFree) não tem terminal: não dá para rodar
- * `php artisan migrate` nem `php artisan loja:criar-admin` lá.
+ * Instalação e atualização do banco pelo navegador, para quando não há
+ * acesso ao terminal do servidor (`php artisan migrate` e
+ * `php artisan loja:criar-admin` continuam valendo onde houver).
  *
  * - Instalação (tela /instalar): cria as tabelas e a primeira conta de
  *   administrador. Só fica aberta enquanto não existe nenhum admin; depois
