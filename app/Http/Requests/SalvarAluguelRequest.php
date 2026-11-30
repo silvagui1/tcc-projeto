@@ -76,7 +76,7 @@ class SalvarAluguelRequest extends FormRequest
             }
 
             [$inicio, $fim] = $this->intervalo();
-            $minutos = $inicio->diffInMinutes($fim);
+            $minutos = (int) $inicio->diffInMinutes($fim);
 
             if ($minutos < 15) {
                 $validator->errors()->add('hora_fim', 'O aluguel precisa ter pelo menos 15 minutos.');

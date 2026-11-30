@@ -2,7 +2,7 @@
 
 Sistema de gestão para uso da equipe da loja: vendas, aluguel de mesas,
 estoque (produtos e cartas avulsas), clientes e créditos, campeonatos e
-configurações. Feito em Laravel 10 (PHP 8.1+), MySQL e JavaScript puro
+configurações. Feito em Laravel 12 (PHP 8.2+), MySQL e JavaScript puro
 (Vite).
 
 ## Rodar no computador (XAMPP)

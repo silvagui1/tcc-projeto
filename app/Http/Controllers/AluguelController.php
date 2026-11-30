@@ -36,7 +36,7 @@ class AluguelController extends Controller
     {
         $dados = $request->validated();
         [$inicio, $fim] = $request->intervalo();
-        $duracao = $inicio->diffInMinutes($fim);
+        $duracao = (int) $inicio->diffInMinutes($fim);
         $inicios = $request->inicios();
 
         $criados = DB::transaction(function () use ($dados, $duracao, $inicios) {

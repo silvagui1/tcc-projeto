@@ -55,18 +55,27 @@ class ErrosTest extends TestCase
 
     public function test_tela_de_erro_funciona_mesmo_com_o_banco_fora_do_ar(): void
     {
-        config(['app.debug' => false]);
+        // sem banco, o nome da loja vem do APP_NAME
+        config(['app.debug' => false, 'app.name' => 'Loja do Teste']);
         Route::middleware('web')->get('/_teste-banco', function () {
-            // derruba a conexão: a tela de erro não pode depender do banco
-            config(['database.connections.sqlite.database' => '/caminho/que/nao/existe.sqlite']);
-            app('db')->purge('sqlite');
+            // troca o banco por um que não existe: a tela de erro não pode
+            // depender do banco. Conexão separada, para não derrubar a do
+            // teste (o RefreshDatabase desfaz a transação nela no final).
+            config([
+                'database.connections.fora_do_ar' => ['driver' => 'sqlite', 'database' => '/caminho/que/nao/existe.sqlite'],
+                'database.default' => 'fora_do_ar',
+            ]);
             throw new RuntimeException('banco caiu');
         });
 
-        $this->get('/_teste-banco')
-            ->assertStatus(500)
-            ->assertSee('Algo deu errado')
-            ->assertSee('Sistema da loja');
+        try {
+            $this->get('/_teste-banco')
+                ->assertStatus(500)
+                ->assertSee('Algo deu errado')
+                ->assertSee('Loja do Teste');
+        } finally {
+            config(['database.default' => 'sqlite']);
+        }
     }
 
     public function test_paginas_de_sessao_expirada_e_muitas_tentativas_existem(): void
